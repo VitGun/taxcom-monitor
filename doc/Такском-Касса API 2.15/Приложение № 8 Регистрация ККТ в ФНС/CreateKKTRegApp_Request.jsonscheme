@@ -1,0 +1,208 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Создание черновика заявления на регистрацию ККТ в ФНС",
+  "description": "Создание черновика заявления на регистрацию ККТ в ФНС",
+  "properties": {
+    "kktFactoryNumber": {
+      "type": "string",
+      "title": "Заводской номер ККТ",
+      "description": "Заводской номер ККТ",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "kktModelName": {
+      "type": "string",
+      "title": "Модель ККТ",
+      "description": "Модель ККТ",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "fnFactoryNumber": {
+      "type": "string",
+      "title": "Заводской номер ФН",
+      "description": "Заводской номер ФН",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "fnModelName": {
+      "type": "string",
+      "title": "Модель ФН",
+      "description": "Модель ФН",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "address": {
+      "type": "object",
+      "title": "Адрес места установки ККТ",
+      "properties": {
+        "FIASid": {
+          "type": "string",
+          "title": "Уникальный идентификационный номер по ФИАС",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "index": {
+          "type": "string",
+          "title": "Индекс",
+          "minLength": 6,
+          "maxLength": 6
+        },
+        "regionCode": {
+          "type": "string",
+          "title": "Код региона",
+          "minLength": 2,
+          "maxLength": 2
+        },
+        "area": {
+          "type": "string",
+          "title": "Район",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "city": {
+          "type": "string",
+          "title": "Город",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "settlement": {
+          "type": "string",
+          "title": "Населенный пункт",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "street": {
+          "type": "string",
+          "title": "Улица",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "house": {
+          "type": "string",
+          "title": "Дом",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "building": {
+          "type": "string",
+          "title": "Корпус",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "flat": {
+          "type": "string",
+          "title": "Квартира (офис)",
+          "minLength": 1,
+          "maxLength": 60
+        }
+      },
+      "required": [
+         "regionCode"
+      ]
+    },
+	"controllingUnitCode": {
+      "type": "string",
+      "title": "Код налогового органа",
+      "minLength": 4,
+      "maxLength": 4
+    },
+    "place": {
+      "type": "string",
+      "title": "Наименование места установки ККТ",
+      "minLength": 0,
+      "maxLength": 254
+    },
+    "attributes": {
+      "type": "object",
+      "title": "Признаки кассы",
+      "properties": {
+        "isLottery": {
+          "type": "boolean",
+          "title": "Признак проведения лотереи"
+        },
+        "isGambling": {
+          "type": "boolean",
+          "title": "Признак проведения азартных игр"
+        },
+        "isBankAgent": {
+          "type": "boolean",
+          "title": "Признак банковского платежного агента (субагента)"
+        },
+        "isPaymentAgent": {
+          "type": "boolean",
+          "title": "Признак платежного агента (субагента)"
+        },
+        "isAutomatic": {
+          "type": "boolean",
+          "title": "Признак автоматического режима"
+        },
+        "machineNumber": {
+          "type": "string",
+          "title": "Номер автомата",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "isForInternet": {
+          "type": "boolean",
+          "title": "Признак использования в Интернете"
+        },
+        "isForDelivery": {
+          "type": "boolean",
+          "title": "Признак развозной торговли"
+        },
+        "isASBSO": {
+          "type": "boolean",
+          "title": "Признак АС БСО"
+        },
+        "isForExcisable": {
+          "type": "boolean",
+          "title": "Признак продажи подакцизных товаров"
+        },
+        "isForGamblingChipsExchange": {
+          "type": "boolean",
+          "title": "Признак использования при выдаче (получении) обменных знаков игорного заведения и выдаче (получении) денежных средств в обмен на предъявленные обменные знаки игорного заведения"
+        },
+        "isForMarking": {
+          "type": "boolean",
+          "title": "Признак использования при осуществлении расчетов за маркированные товары"
+        },
+        "isInstalledPrinter": {
+          "type": "boolean",
+          "title": "Признак установки принтера в автомате"
+        },
+        "isEncryption": {
+          "type": "boolean",
+          "title": "Признак шифрования"
+        },
+        "ffdNumber": {
+          "type": "string",
+          "title": "Номер версии формата фискальных докуметнов (Возможные значения: "Не выбран", "1.0", "1.05", "1.1", "1.2")"
+        }
+      },
+      "required": [
+        "isLottery",
+        "isGambling",
+        "isBankAgent",
+        "isPaymentAgent",
+        "isAutomatic",
+        "isForInternet",
+        "isForDelivery",
+        "isASBSO",
+        "isForExcisable",
+		"isForGamblingChipsExchange",
+		"isForMarking",
+		"isInstalledPrinter",
+		"isEncryption",
+		"ffdNumber"
+      ]
+    }
+  },
+  "required": [
+    "kktFactoryNumber",
+    "kktModelName",
+    "fnFactoryNumber",
+    "fnModelName",
+	"address"
+  ]
+}

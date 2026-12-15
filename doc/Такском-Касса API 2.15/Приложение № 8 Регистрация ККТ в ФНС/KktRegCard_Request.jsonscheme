@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение карточки регистрации ККТ",
+  "description": "Получение карточки регистрации ККТ",
+  "properties": {
+    "requestNumber": {
+      "type": "string",
+      "title": "Идентификатор заявления",
+      "minLength": 1,
+      "maxLength": 50
+    }
+  }
+}

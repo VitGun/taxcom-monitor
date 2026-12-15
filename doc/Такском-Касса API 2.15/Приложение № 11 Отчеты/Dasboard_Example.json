@@ -1,0 +1,13 @@
+{
+  "KktCount": 0,
+  "OutletCount": 0,
+  "ShiftInvalid": 0,
+  "NoDocumentWarning": 0,
+  "NoDocumentError": 0,
+  "KktWarning": 0,
+  "KktError": 0,
+  "FnWarning": 0,
+  "FnError": 0,
+  "Success": true,
+  "Message": "string"
+}

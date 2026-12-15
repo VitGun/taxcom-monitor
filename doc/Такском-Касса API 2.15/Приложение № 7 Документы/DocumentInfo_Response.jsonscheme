@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Данные документа",
+  "description": "Данные документа",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "title": "Дата формирования ответа",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$"
+    },
+    "documentFormatDate": {
+      "type": "string",
+      "title": "Дата формата документа",
+      "default": "21.03.2017"
+    },
+    "documentFormatVersion": {
+      "type": "string",
+      "title": "Версия формата документа"
+    },
+    "documentType": {
+      "type": "string",
+      "title": "Тип документа",
+      "description": "2 – отчет об открытии смены, 21 – отчет о текущем состоянии расчетов, 3 – кассовый чек, 31 – кассовый чек коррекции, 4 – бланк строгой отчетности, 41 – бланк строгой отчетности коррекции, 5 – отчет о закрытии смены",
+      "enum": [ "2", "21", "3", "31", "4", "41", "5" ]
+    },
+    "document": {
+      "$ref": "#/definitions/documentValues"
+    }
+  },
+  "definitions": {
+    "documentValues": {
+      "type": "object",
+      "title": "Документ",
+      "patternProperties": {
+        "^\\d+$": {
+          "$ref": "#/definitions/documentValue"
+        }
+      },
+      "additionalProperties": false
+    },
+    "documentValue": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/definitions/documentValues"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/documentValues"
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "reportDate",
+    "document"
+  ]
+}

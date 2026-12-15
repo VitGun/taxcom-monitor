@@ -1,0 +1,40 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "From": {
+      "type": "string"
+    },
+    "To": {
+      "type": "string"
+    },
+    "DepartmentId": {
+      "type": "string"
+    },
+    "OutletId": {
+      "type": "string"
+    },
+    "KktRegNumber": {
+      "type": "string"
+    },
+    "IncludePeriod": {
+      "type": "string"
+    },
+    "GroupBy": {
+      "type": "string"
+    },
+    "WithHistory": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "From",
+    "To",
+    "DepartmentId",
+    "OutletId",
+    "KktRegNumber",
+    "IncludePeriod",
+    "GroupBy",
+    "WithHistory"
+  ]
+}

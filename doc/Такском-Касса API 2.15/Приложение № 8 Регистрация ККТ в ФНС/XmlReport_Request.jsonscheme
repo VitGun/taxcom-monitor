@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение base64 xml-документа отчета о регистрации ККТ в ФНС",
+  "description": "Получение base64 xml-документа отчета о регистрации ККТ в ФНС",
+  "properties": {
+    "requestNumber": {
+      "type": "string",
+      "title": "Идентификатор заявления",
+      "minLength": 1,
+      "maxLength": 50
+    },
+	"fiscalMarkerReceiptDate" : {
+	  "type": "datetime",
+      "title": "Дата и время получения фискального признака"
+	},
+	"fiscalDocumentNumber" : {
+	  "type": "string",
+      "title": "Номер фискального документа"
+	},
+	"fiscalMarker" : {
+	  "type": "string",
+      "title": "Фискальный признак"
+	},
+	"certThumbprint": {
+      "type": "string",
+      "title": "Отпечаток сертификата, которым планируется подписывать отчет при отправке в ФНС"
+    }
+  }
+}

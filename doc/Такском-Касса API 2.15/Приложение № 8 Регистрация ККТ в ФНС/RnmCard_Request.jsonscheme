@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение РНМ или уведомления о присвоении РНМ",
+  "description": "Получение РНМ или уведомления о присвоении РНМ",
+  "properties": {
+    "requestNumber": {
+      "type": "string",
+      "title": "Идентификатор заявления",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "pdf": {
+      "type": "boolean",
+      "title": "Признак получения результата в виде уведомления о присвоения РНМ в формате PDF или в виде номера РНМ"
+    }
+  }
+}

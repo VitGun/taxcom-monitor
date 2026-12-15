@@ -1,0 +1,36 @@
+{
+  "Created": "2024-11-06T15:51:12.909Z",
+  "PageCount": 0,
+  "Infos": [
+    {
+      "KktName": "string",
+      "KktRegNumber": "string",
+      "KktFactoryNumber": "string",
+      "KktModel": "string",
+      "FnFactoryNumber": "string",
+      "ShiftStatus": "none",
+      "KktStatus": "working",
+      "EndDate": "2024-11-06T15:51:12.909Z",
+      "NextLicType": "string",
+      "FnStatus": "notactive",
+      "FnRegDate": "2024-11-06T15:51:12.909Z",
+      "FnMonthsCount": 0,
+      "FnExpiredDate": "2024-11-06T15:51:12.909Z",
+      "LastDocumentDate": "2024-11-06T15:51:12.909Z",
+      "LastDocumentStatus": 0,
+      "OutletId": "00000000-0000-0000-0000-000000000000",
+      "OutletName": "string",
+      "OutletCode": "string",
+      "OutletAddress": "string",
+      "IsSelfService": true,
+      "CtoName": "string",
+      "CtoInn": "string",
+      "CtoContactName": "string",
+      "CtoContactPhone": "string",
+      "CtoContactEmail": "string"
+    }
+  ],
+  "Success": true,
+  "Message": "string"
+}
+

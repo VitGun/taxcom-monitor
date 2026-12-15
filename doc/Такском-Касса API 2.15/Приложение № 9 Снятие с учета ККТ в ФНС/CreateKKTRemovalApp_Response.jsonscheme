@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Создание черновика заявления на снятие с учета ККТ в ФНС",
+  "description": "Создание черновика заявления на снятие с учета ККТ в ФНС",
+  "properties": {
+    "applicationNumber": {
+      "type": "string",
+      "title": "Номер заявления",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "applicationDate": {
+      "type": "string",
+      "title": "Дата заявления",
+      "description": "Дата заявления в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "applicationNumber",
+    "applicationDate"
+  ]
+}

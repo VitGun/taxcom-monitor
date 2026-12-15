@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Список моделей ФН",
+  "description": "Список моделей ФН",
+  "properties": {
+    "code": {
+      "type": "string",
+      "title": "Код модели ФН",
+      "description": "Код модели ФН"
+    },
+    "name": {
+      "type": "string",
+      "title": "Наименование модели ФН",
+      "description": "Наименование модели ФН"
+    }
+  }
+}

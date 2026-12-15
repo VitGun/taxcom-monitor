@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение информации о ККТ из реестра ФНС по регистрационному номеру",
+  "description": "Получение информации о ККТ из реестра ФНС по регистрационному номеру",
+  "properties":{
+        "statusCode": {
+          "type": "integer",
+          "description": "1 - Доступна регистрация, 2 - Доступны перерегистрация и снятие с учёта, 3 - Регистрационные действия недоступны"
+        },
+		"statusName": {
+          "type": "string",
+          "title": "Описание статуса"
+        },
+		"producer": {
+		  "type": "object",
+		  "title": "Информация о производителе",
+		  "properties": {
+            "name": {
+              "type": "string",
+              "title": "Наименование производителя"
+            }
+		  },
+		  "required": [
+            "name"
+          ]
+		},  
+        "modelKkt": {
+		  "type": "object",
+		  "title": "Информация о модели ККТ",
+		  "properties": {
+            "name": {
+              "type": "string",
+              "title": "Наименование модели ККТ"
+            },
+		    "serialNumber": {
+              "type": "string",
+              "title": "Серийный номер модели ККТ"
+            }
+		  },
+		   "required": [
+            "name",
+            "serialNumber"
+          ]
+		},
+		"modelFn": {
+		  "type": "object",
+		  "title": "Информация о модели ФН",
+		  "properties": {
+            "name": {
+              "type": "string",
+              "title": "Наименование модели ФН"
+            },
+		    "serialNumber": {
+              "type": "string",
+              "title": "Серийный номер модели ФН"
+            }
+		  },
+		   "required": [
+            "name",
+            "serialNumber"
+          ]
+		},
+		"kktDocVers": {
+          "type": "array",
+          "title": "Перечень поддерживаемых версий форматов фискальных документов для ККТ",
+          "items": {
+		  "type": "string"
+		  }
+		}
+	},
+	"required": [ 
+		"statusCode", 
+		"statusName",
+		"producer",
+		"modelKkt",
+		"modelFn"
+	]	
+}

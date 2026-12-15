@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение статуса заявления",
+  "description": "Получение статуса заявления",
+  "properties": {
+    "requestTypeName": {
+      "type": "string",
+      "title": "Наименование типа заявления (Регистрация ККТ, Перерегистрация ККТ)"
+    },
+	"requestStatus": {
+      "type": "integer",
+      "title": "Номер статуса заявления"
+    },
+	"requestStatusName": {
+      "type": "string",
+      "title": "Наименование статуса заявления"
+    },
+	"rejectionReason": {
+      "type": "string",
+      "title": "Причина отказа в случае перехода заявки в ошибочный статус"
+	}
+  }
+}

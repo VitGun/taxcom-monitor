@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Список моделей ККТ",
+  "description": "Список моделей ККТ",
+  "properties": {
+    "code": {
+      "type": "string",
+      "title": "Код модели ККТ",
+      "description": "Код модели ККТ"
+    },
+    "name": {
+      "type": "string",
+      "title": "Наименование модели ККТ",
+      "description": "Наименование модели ККТ"
+    }
+  }
+}

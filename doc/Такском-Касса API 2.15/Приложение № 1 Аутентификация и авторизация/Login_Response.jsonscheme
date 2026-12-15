@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Аутентификация и авторизация по логину и паролю",
+  "description": "Аутентификация и авторизация по логину и паролю",
+  "properties": {
+    "sessionToken": {
+      "type": "string",
+      "title": "Маркер временного доступа"
+    }
+  },
+  "required": [
+    "sessionToken"
+  ]
+}

@@ -1,0 +1,344 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Создание черновика заявления на перерегистрацию ККТ в ФНС",
+  "description": "Создание черновика заявления на перерегистрацию ККТ в ФНС",
+  "properties": {
+    "kktRegNumber": {
+      "type": "string",
+      "title": "Регистрационный номер ККТ",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "kktFactoryNumber": {
+      "type": "string",
+      "title": "Заводской номер ККТ",
+      "description": "Заводской номер ККТ",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "kktModelName": {
+      "type": "string",
+      "title": "Модель ККТ",
+      "description": "Модель ККТ",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "fnCurrentFactoryNumber": {
+      "type": "string",
+      "title": "Текущий заводской номер ФН",
+      "description": "Текущий заводской номер ФН",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "fnCurrentModelName": {
+      "type": "string",
+      "title": "Текущая модель ФН",
+      "description": "Текущая модель ФН",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "address": {
+      "type": "object",
+      "title": "Адрес места установки ККТ",
+      "properties": {
+        "FIASid": {
+          "type": "string",
+          "title": "Уникальный идентификационный номер по ФИАС",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "index": {
+          "type": "string",
+          "title": "Индекс",
+          "minLength": 6,
+          "maxLength": 6
+        },
+        "regionCode": {
+          "type": "string",
+          "title": "Код региона",
+          "minLength": 2,
+          "maxLength": 2
+        },
+        "area": {
+          "type": "string",
+          "title": "Район",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "city": {
+          "type": "string",
+          "title": "Город",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "settlement": {
+          "type": "string",
+          "title": "Населенный пункт",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "street": {
+          "type": "string",
+          "title": "Улица",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "house": {
+          "type": "string",
+          "title": "Дом",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "building": {
+          "type": "string",
+          "title": "Корпус",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "flat": {
+          "type": "string",
+          "title": "Квартира (офис)",
+          "minLength": 1,
+          "maxLength": 60
+        }
+      },
+      "required": [
+         "regionCode"
+      ]
+    },
+    "place": {
+      "type": "string",
+      "title": "Наименование места установки ККТ",
+      "minLength": 0,
+      "maxLength": 254
+    },
+	"controllingUnitCode": {
+      "type": "string",
+      "title": "Код налогового органа",
+      "minLength": 4,
+      "maxLength": 4
+    },
+	"attributes": {
+	  "type": "object",
+      "title": "Признаки перерегистрации",
+      "properties": {
+	    "isAddressChange": {
+          "type": "boolean",
+          "title": "Признак перерегистрации контрольно-кассовой техники в связи с изменением адреса и места установки"
+		},
+		"isOFDChange": {
+		  "type": "boolean",
+		  "title": "Признак перерегистрации контрольно-кассовой техники в связи со сменой оператора фискальных данных"
+		},
+		"isAutomaticChange": {
+		  "type": "boolean",
+		  "title": "Признак перерегистрации контрольно-кассовой техники в связи с изменением сведений о применении в составе автоматического устройства"
+		},
+		"machineNumber": {
+          "type": "string",
+          "title": "Номер автомата",
+          "minLength": 1,
+          "maxLength": 20
+        },
+		"isFNChange": {
+		  "type": "boolean",
+		  "title": "Признак перерегистрации контрольно-кассовой техники в связи с заменой фискального накопителя"
+		},
+		"fnFactoryNumber": {
+		  "type": "string",
+		  "title": "Заводской номер ФН",
+		  "description": "Заводской номер ФН",
+		  "minLength": 1,
+		  "maxLength": 16
+		},
+		"fnModelName": {
+		  "type": "string",
+		  "title": "Модель ФН",
+		  "description": "Модель ФН",
+		  "minLength": 1,
+		  "maxLength": 100
+		},
+		"isAutonomousChange": {
+		  "type": "boolean",
+		  "title": "Признак перерегистрации контрольно-кассовой техники в связи с переходом из автономного режима в обычный режим"
+		},
+		"isUsuallyChange": {
+		  "type": "boolean",
+		  "title": "Признак перерегистрации контрольно-кассовой техники в связи с переходом из обычного режима в автономный режим"
+		},
+		"isUserNameChange": {
+		  "type": "boolean",
+		  "title": "Признак перерегистрации контрольно-кассовой техники в связи с изменением наименования пользователя контрольно-кассовой техники"
+		},
+		"userLastname": {
+		  "type": "string",
+		  "title": "Фамилия пользователя контрольно-кассовой техники"
+		},
+		"userFirstname": {
+		  "type": "string",
+		  "title": "Имя пользователя контрольно-кассовой техники"
+		},
+		"userMiddlename": {
+		  "type": "string",
+		  "title": "Отчетство пользователя контрольно-кассовой техники"
+		},
+		"isOtherReasonsChange": {
+		  "type": "boolean",
+		  "title": "Признак перерегистрации контрольно-кассовой техники по иным причинам"
+		},
+		"fiscalDocumentsInfo": {
+		  "type": "object",
+          "title": "Сведения о сформированных фискальных документах",
+          "properties": {
+		    "changeFnIfBroken": {
+              "type": "boolean",
+              "title": "Замена ФН в связи с поломкой"
+            },
+			"fnCloseReportInfo": {
+			  "type": "object",
+              "title": "Сведения из отчета о закрытии фискального накопителя",
+              "properties": {
+				"reportDate": {
+				  "type": "string",
+				  "title": "Дата и время получения фискального признака документа «Отчет о закрытии фискального накопителя»",
+				  "format": "date-time"
+				},
+				"reportNumber": {
+				  "type": "integer",
+				  "title": "Номер фискального документа «Отчет о закрытии фискального накопителя»"
+				},
+				"fpdDocument": {
+				  "type": "string",
+				  "title": "Фискальный признак документа «Отчет о закрытии фискального накопителя»",
+				  "minLength": 1,
+				  "maxLength": 10
+				}
+			  }
+			},
+			"registrationReportInfo": {
+			  "type": "object",
+              "title": "Сведения из отчета о регистрации (перерегистрации)",
+              "properties": {
+				"reportDate": {
+				  "type": "string",
+				  "title": "Дата и время получения фискального признака документа «Отчет о регистрации/об изменении параметров регистрации»",
+				  "format": "date-time"
+				},
+				"regReRegReportFdNumber": {
+				  "type": "integer",
+				  "title": "Номер фискального документа «Отчет о регистрации/об изменении параметров регистрации»"
+				},
+				"fpdDocument": {
+				  "type": "string",
+				  "title": "Фискальный признак документа «Отчет о регистрации/об изменении параметров регистрации»",
+				  "minLength": 1,
+				  "maxLength": 10
+				}
+			  }
+			}
+	      }
+		}
+	  }
+	},
+    "otherReasonsAttributes": {
+      "type": "object",
+      "title": "Прочие признаки перерегистрации",
+      "properties": {
+        "isLottery": {
+          "type": "boolean",
+          "title": "Признак проведения лотереи"
+        },
+        "isGambling": {
+          "type": "boolean",
+          "title": "Признак проведения азартных игр"
+        },
+        "isBankAgent": {
+          "type": "boolean",
+          "title": "Признак банковского платежного агента (субагента)"
+        },
+        "isPaymentAgent": {
+          "type": "boolean",
+          "title": "Признак платежного агента (субагента)"
+        },
+        "isAutomatic": {
+          "type": "boolean",
+          "title": "Признак автоматического режима"
+        },
+        "machineNumber": {
+          "type": "string",
+          "title": "Номер автомата",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "isForInternet": {
+          "type": "boolean",
+          "title": "Признак использования в Интернете"
+        },
+        "isForDelivery": {
+          "type": "boolean",
+          "title": "Признак развозной торговли"
+        },
+        "isASBSO": {
+          "type": "boolean",
+          "title": "Признак АС БСО"
+        },
+        "isForExcisable": {
+          "type": "boolean",
+          "title": "Продажа подакцизных товаров"
+        },
+        "isForGamblingChipsExchange": {
+          "type": "boolean",
+          "title": "Признак использования при выдаче (получении) обменных знаков игорного заведения и выдаче (получении) денежных средств в обмен на предъявленные обменные знаки игорного заведения"
+        },
+        "isForMarking": {
+          "type": "boolean",
+          "title": "Признак использования при осуществлении расчетов за маркированные товары"
+        },
+        "isInstalledPrinter": {
+          "type": "boolean",
+          "title": "Признак установки принтера в автомате"
+        },
+        "isEncryption": {
+          "type": "boolean",
+          "title": "Признак шифрования"
+        },
+        "ffdNumber": {
+          "type": "string",
+          "title": "Номер версии формата фискальных докуметнов (Возможные значения: "Не выбран", "1.0", "1.05", "1.1", "1.2")"
+        }
+      },
+      "required": [
+        "isLottery",
+        "isGambling",
+        "isBankAgent",
+        "isPaymentAgent",
+        "isAutomatic",
+        "isForInternet",
+        "isForDelivery",
+        "isASBSO",
+        "isForExcisable",
+		"isForGamblingChipsExchange",
+		"isForMarking",
+		"isInstalledPrinter",
+		"isEncryption",
+		"ffdNumber"
+      ]
+    }
+  },
+  "required": [
+    "fnFactoryNumber",
+    "fnModelName",
+    "isAddressChange",
+    "isOFDChange",
+    "isAutomaticChange",
+    "isFNChange",
+    "isAutonomousChange",
+    "isUserNameChange",
+    "isOtherReasonsChange",
+    "kktFactoryNumber",
+    "kktModelName",
+    "kktRegNumber",
+	"address"
+  ]
+}

@@ -1,0 +1,63 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "KktCount": {
+      "type": "integer",
+      "title":"Количество ККТ"
+    },
+    "OutletCount": {
+      "type": "integer",
+      "title":"Количество торговых точек"
+    },
+    "ShiftInvalid": {
+      "type": "integer",
+      "title":"Количество ККТ, у которых смена открыта больше 24 часов"
+    },
+    "NoDocumentWarning": {
+      "type": "integer",
+      "title":"Количество ККТ, у которых нет документов больше ** дней"
+    },
+    "NoDocumentError": {
+      "type": "integer",
+      "title":"Количество ККТ, у которых нет документов больше ** дней"
+    },
+    "KktWarning": {
+      "type": "integer",
+      "title":"Количество ККТ, у которых истекает срок действия тарифа"
+    },
+    "KktError": {
+      "type": "integer",
+      "title":"Количество ККТ, у которых истек срок действия тариф"
+    },
+    "FnWarning": {
+      "type": "integer",
+      "title":"Количество ККТ, у которых истекает срок действия ФН"
+    },
+    "FnError": {
+      "type": "integer",
+      "title":"Количество ККТ, у которых истек срок действия ФН"
+    },
+    "Success": {
+      "type": "boolean",
+      "title":"Признак успешного выполнения"
+    },
+    "Message": {
+      "type": "string",
+      "title":"Сообщение"
+    }
+  },
+  "required": [
+    "KktCount",
+    "OutletCount",
+    "ShiftInvalid",
+    "NoDocumentWarning",
+    "NoDocumentError",
+    "KktWarning",
+    "KktError",
+    "FnWarning",
+    "FnError",
+    "Success",
+    "Message"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Обработка ошибок",
+  "description": "Обработка ошибок",
+  "properties": {
+    "httpErrorCode": {
+      "type": "string",
+      "title": "Код HTTP"
+    },
+    "apiErrorCode": {
+      "type": "string",
+      "title": "Код API"
+    },
+    "CommonDescription": {
+      "type": "string",
+      "title": "Общее описание"
+    },
+    "Details": {
+      "type": "string",
+      "title": "Детальная информация"
+    }
+  },
+  "required": [
+    "httpErrorCode",
+    "apiErrorCode",
+    "CommonDescription"
+  ]
+}

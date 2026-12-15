@@ -1,0 +1,814 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Сводные данные по смене",
+  "description": "Сводные данные по смене",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "title": "Дата формирования ответа",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    },
+    "shift": {
+      "type": "object",
+      "title": "Данные смены",
+      "properties": {
+        "fnFactoryNumber": {
+          "type": "string",
+          "title": "Номер ФН",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "shiftNumber": {
+          "type": "integer",
+          "title": "Номер смены",
+          "minimum": 0
+        },
+        "openDateTime": {
+          "type": "string",
+          "title": "Дата открытия",
+          "description": "Дата открытия в формате: 2017-03-20T10:47:00",
+          "format": "date-time"
+        },
+        "openFdNumber": {
+          "type": "integer",
+          "title": "Номер ФД отчета об открытии смены"
+        },
+        "closeDateTime": {
+          "type": "string",
+          "title": "Дата закрытия",
+          "description": "Дата закрытия в формате: 2017-03-20T10:47:00",
+          "format": "date-time"
+        },
+        "closeFdNumber": {
+          "type": "integer",
+          "title": "Номер ФД отчета о закрытии смены"
+        },
+        "cashier": {
+          "type": "string",
+          "title": "Кассир",
+          "description": "Кассир",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "state": {
+          "type": "string",
+          "title": "Статус",
+          "description": "Open - Открыта, Close - Закрыта",
+          "enum": [ "Open", "Close" ]
+        },
+   "income": {
+          "type": "object",
+          "title": "Приход",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "title": "Сумма (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "cash": {
+              "type": "integer",
+              "title": "Сумма нал (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "electronic": {
+              "type": "integer",
+              "title": "Сумма безнал (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "receiptCount": {
+              "type": "integer",
+              "title": "Кол-во чеков (приход)",
+              "minimum": 0
+            },
+            "receiptItemCount": {
+              "type": "integer",
+              "title": "Общее кол-во позиций в чеках (приход)",
+              "minimum": 0
+            },
+			"goods_sum_nds_0": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 0% (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds0Total": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку с НДС по ставке 0% (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "goods_sum_nds_No": {
+              "type": "integer",
+              "title": " Сумма продаж/возвратов по чеку без НДС (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "noNDSTotal": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку без НДС (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_10": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 10% (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 10% (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 18% (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_20": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 20% (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"nds20": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 20% (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_10110": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по расч. ставке 10/110 (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10_110": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 10/110 (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18_118": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 18/118 (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+        "goods_sum_nds_20120": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по расч. ставке 20/120 (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+        "nds20_120": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 20/120 (приход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            }
+          },
+          "required": [
+            "total",
+            "cash",
+            "electronic",
+            "receiptCount",
+            "receiptItemCount",
+            "goods_sum_nds_0",
+            "nds0Total",
+            "goods_sum_nds_No",
+            "noNDSTotal",
+            "goods_sum_nds_10",
+            "nds10",
+            "nds18",
+            "goods_sum_nds_20",
+            "nds20",
+            "goods_sum_nds_10110",
+            "nds10_110",
+            "nds18_118",
+            "goods_sum_nds_20120",
+            "nds20_120"
+          ]
+        },
+        "incomeReturn": {
+          "type": "object",
+          "title": "Возврат прихода",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "title": "Сумма (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "cash": {
+              "type": "integer",
+              "title": "Сумма нал (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "electronic": {
+              "type": "integer",
+              "title": "Сумма безнал (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "receiptCount": {
+              "type": "integer",
+              "title": "Кол-во чеков (возврат прихода)",
+              "minimum": 0
+            },
+            "receiptItemCount": {
+              "type": "integer",
+              "title": "Общее кол-во позиций в чеках (возврат прихода)",
+              "minimum": 0
+            },
+			"goods_sum_nds_0": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 0% (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds0Total": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку с НДС по ставке 0% (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_No": {
+              "type": "integer",
+              "title": " Сумма продаж/возвратов по чеку без НДС (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "noNDSTotal": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку без НДС (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_10": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 10% (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 10% (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 18% (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_20": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 20% (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds20": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 20% (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_10110": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по расч. ставке 10/110 (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10_110": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 10/110 (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18_118": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 18/118 (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_20120": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по расч. ставке 20/120 (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds20_120": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 20/120 (возврат прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            }
+          },
+          "required": [
+            "total",
+            "cash",
+            "electronic",
+            "receiptCount",
+            "receiptItemCount",
+			"goods_sum_nds_0"
+            "nds0Total",
+			"goods_sum_nds_No",
+            "noNDSTotal",
+			"goods_sum_nds_10",
+            "nds10",
+            "nds18",
+			"goods_sum_nds_20",
+            "nds20",
+			"goods_sum_nds_10110",
+            "nds10_110",
+            "nds18_118",
+			"goods_sum_nds_20120",
+            "nds20_120"
+          ]
+        },
+        "incomeCorrection": {
+          "type": "object",
+          "title": "Коррекция прихода",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "title": "Сумма (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "cash": {
+              "type": "integer",
+              "title": "Сумма нал (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "electronic": {
+              "type": "integer",
+              "title": "Сумма безнал (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "receiptCount": {
+              "type": "integer",
+              "title": "Кол-во чеков (коррекция прихода)",
+              "minimum": 0
+            },
+            "nds0Total": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку с НДС по ставке 0% (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "noNDSTotal": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку без НДС (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 10% (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 18% (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds20": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 20% (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10_110": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 10/110 (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18_118": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 18/118 (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+         "nds20_120": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 20/120 (коррекция прихода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            }
+          },
+          "required": [
+            "total",
+            "cash",
+            "electronic",
+            "receiptCount",
+            "nds0Total",
+            "noNDSTotal",
+            "nds10",
+            "nds18",
+            "nds20",
+            "nds10_110",
+            "nds18_118",
+            "nds20_120"
+          ]
+        },
+        "expenditure": {
+          "type": "object",
+          "title": "Расход",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "title": "Сумма (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "cash": {
+              "type": "integer",
+              "title": "Сумма нал (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "electronic": {
+              "type": "integer",
+              "title": "Сумма безнал (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "receiptCount": {
+              "type": "integer",
+              "title": "Кол-во чеков (расход)",
+              "minimum": 0
+            },
+            "receiptItemCount": {
+              "type": "integer",
+              "title": "Общее кол-во позиций в чеках (расход)",
+              "minimum": 0
+            },
+			"goods_sum_nds_0": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 0% (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds0Total": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку с НДС по ставке 0% (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_No": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку без НДС (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "noNDSTotal": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку без НДС (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_10": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 10% (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 10% (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 18% (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_20": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 20% (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds20": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 20% (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_10110": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по расч. ставке 10/110 (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10_110": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 10/110 (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18_118": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 18/118 (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_20120": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по расч. ставке 20/120 (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds20_120": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 20/120 (расход; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            }
+          },
+          "required": [
+            "total",
+            "cash",
+            "electronic",
+            "receiptCount",
+            "receiptItemCount",
+			"goods_sum_nds_0",
+            "nds0Total",
+			"goods_sum_nds_No",
+            "noNDSTotal",
+			"goods_sum_nds_10",
+            "nds10",
+            "nds18",
+			"goods_sum_nds_20",
+            "nds20",
+			"goods_sum_nds_10110",
+            "nds10_110",
+            "nds18_118",
+			"goods_sum_nds_20120",
+            "nds20_120"
+          ]
+        },
+        "expenditureReturn": {
+          "type": "object",
+          "title": "Возврат расхода",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "title": "Сумма (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "cash": {
+              "type": "integer",
+              "title": "Сумма нал (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "electronic": {
+              "type": "integer",
+              "title": "Сумма безнал (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "receiptCount": {
+              "type": "integer",
+              "title": "Кол-во чеков (возврат расхода)",
+              "minimum": 0
+            },
+            "receiptItemCount": {
+              "type": "integer",
+              "title": "Общее кол-во позиций в чеках (возврат расхода)",
+              "minimum": 0
+            },
+			"goods_sum_nds_0": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 0% (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds0Total": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку с НДС по ставке 0% (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_No": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку без НДС (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "noNDSTotal": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку без НДС (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_10": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 10% (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 10% (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 18% (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_20": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по ставке 20% (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds20": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 20% (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_10110": {
+              "type": "integer",
+              "title": "Сумма продаж/возвратов по чеку с НДС по расч. ставке 10/110 (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10_110": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 10/110 (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18_118": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 18/118 (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+			"goods_sum_nds_20120": {
+              "type": "integer",
+              "title": "умма продаж/возвратов по чеку с НДС по расч. ставке 20/120 (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds20_120": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 20/120 (возврат расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            }
+          },
+          "required": [
+            "total",
+            "cash",
+            "electronic",
+            "receiptCount",
+            "receiptItemCount",
+			"goods_sum_nds_0",
+            "nds0Total",
+			"goods_sum_nds_No",
+            "noNDSTotal",
+			"goods_sum_nds_10",
+            "nds10",
+            "nds18",
+			"goods_sum_nds_20",
+            "nds20",
+			"goods_sum_nds_10110",
+            "nds10_110",
+            "nds18_118",
+			"goods_sum_nds_20120",
+            "nds20_120"
+          ]
+        },
+        "expenditureCorrection": {
+          "type": "object",
+          "title": "Коррекция расхода",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "title": "Сумма (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "cash": {
+              "type": "integer",
+              "title": "Сумма нал (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "electronic": {
+              "type": "integer",
+              "title": "Сумма безнал (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "receiptCount": {
+              "type": "integer",
+              "title": "Кол-во чеков (коррекция расхода)",
+              "minimum": 0
+            },
+            "nds0Total": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку с НДС по ставке 0% (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "noNDSTotal": {
+              "type": "integer",
+              "title": "Сумма расчета по чеку без НДС (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 10% (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 18% (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds20": {
+              "type": "integer",
+              "title": "Сумма НДС чека по ставке 20% (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds10_110": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 10/110 (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds18_118": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 18/118 (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "nds20_120": {
+              "type": "integer",
+              "title": "Сумма НДС чека по расч. ставке 20/120 (коррекция расхода; копейки)",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            }
+          },
+          "required": [
+            "total",
+            "cash",
+            "electronic",
+            "receiptCount",
+            "nds0Total",
+            "noNDSTotal",
+            "nds10",
+            "nds18",
+            "nds20",
+            "nds10_110",
+            "nds18_118",
+            "nds20_120"
+          ]
+        }
+      },
+      "required": [
+        "fnFactoryNumber",
+        "shiftNumber",
+        "openDateTime",
+        "openFdNumber",
+        "cashier",
+        "state"
+      ]
+    }
+  },
+    "required": [
+      "reportDate",
+      "shift"
+    ]
+  }

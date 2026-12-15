@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Список доступных отчетов о регистрации/перерегистрации",
+  "description": "Список доступных отчетов о регистрации/перерегистрации",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$"
+    },
+    "counts": {
+      "type": "object",
+      "title": "Информация о количестве записей",
+      "description": "Информация о количестве записей",
+      "properties": {
+        "recordCount": {
+          "type": "integer",
+          "title": "Всего записей",
+          "minimum": 0
+        },
+        "recordFilteredCount": {
+          "type": "integer",
+          "title": "Записей с учетом фильтра",
+          "minimum": 0
+        },
+        "recordInResponceCount": {
+          "type": "integer",
+          "title": "Записей в ответе",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "recordCount",
+        "recordFilteredCount",
+        "recordInResponceCount"
+      ]
+    },
+    "records": {
+      "type": "array",
+      "title": "Списк отчетов о регистрации/перерегистрации",
+      "items": {
+        "type": "object",
+        "title": "Отчетов о регистрации/перерегистрации",
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "title": "ИД отчета о регистрации/перерегистрации",
+            "maxLength": 255
+          },
+          "reportType": {
+            "type": "string",
+            "title": "Тип отчета",
+            "description": "Registration – Отчет о регистрации, Re-registration – Отчет о перерегистрации",
+            "enum": [ "Registration", "Re-registration" ]
+          },
+          "RegDate": {
+            "type": "string",
+            "title": "Дата из отчета о регистрации/перерегистрации",
+            "description": "Дата отчета о регистрации в формате: 2017-03-20T10:47:00",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$"
+          },
+          "CreatedDate": {
+            "type": "string",
+            "title": "Дата создания черновика",
+            "description": "Дата создания черновика в формате: 2017-03-20T10:47:00",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$"
+          },
+          "kktModelName": {
+            "type": "string",
+            "title": "Модель ККТ",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "kktRegNumber": {
+            "type": "string",
+            "title": "Регистрационный номер ККТ",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "kktFactoryNumber": {
+            "type": "string",
+            "title": "Заводской номер ККТ",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "fnFactoryNumber": {
+            "type": "string",
+            "title": "Номер ФН",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "KktFnsRegistrationStatus": {
+            "type": "string",
+            "title": "Статус регистрации ККТ в ФНС",
+            "description": "Registered - Зарегистрирована в ФНС, RegistrationNotCompleted - Регистрация в ФНС не завершена, NotRegistered - Не зарегистрирована в ФНС",
+            "enum": [ "Registered", "RegistrationNotCompleted", "NotRegistered" ]
+          }
+        },
+        "required": [
+          "id",
+          "reportType",
+          "RegDate",
+          "CreatedDate",
+          "kktModelName",
+          "kktRegNumber",
+          "kktFactoryNumber",
+          "fnFactoryNumber",
+          "KktFnsRegistrationStatus"
+        ]
+      }
+    }
+  },
+  "required": [
+    "reportDate",
+    "counts",
+    "records"
+  ]
+}

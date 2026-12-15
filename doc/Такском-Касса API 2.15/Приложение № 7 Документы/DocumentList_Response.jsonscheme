@@ -1,0 +1,190 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Список документов по смене",
+  "description": "Список документов по смене",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "title": "Дата формирования ответа",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    },
+    "counts": {
+      "type": "object",
+      "title": "Информация о количестве записей",
+      "description": "Информация о количестве записей",
+      "properties": {
+        "recordCount": {
+          "type": "integer",
+          "title": "Всего записей",
+          "minimum": 0
+        },
+        "recordFilteredCount": {
+          "type": "integer",
+          "title": "Записей с учетом фильтра",
+          "minimum": 0
+        },
+        "recordInResponceCount": {
+          "type": "integer",
+          "title": "Записей в ответе",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "recordCount",
+        "recordFilteredCount",
+        "recordInResponceCount"
+      ]
+    },
+    "records": {
+      "type": "array",
+      "title": "Документы",
+      "items": {
+        "type": "object",
+        "title": "Документ",
+        "properties": {
+          "fnFactoryNumber": {
+            "type": "string",
+            "title": "Номер ФН",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "shiftNumber": {
+            "type": "integer",
+            "title": "Номер смены",
+            "minimum": 0
+          },
+          "documentType": {
+            "type": "string",
+            "title": "Тип документа",
+            "description": "2 – отчет об открытии смены, 21 – отчет о текущем состоянии расчетов, 3 – кассовый чек, 31 – кассовый чек коррекции, 4 – бланк строгой отчетности, 41 – бланк строгой отчетности коррекции, 5 – отчет о закрытии смены",
+            "enum": [ "2", "21", "3", "31", "4", "41", "5" ]
+          },
+          "datetime": {
+            "type": "object",
+            "title": "Дата и время в формате: 2017-03-20T10:47:00",
+            "format": "date-time"
+          },
+          "fdNumber": {
+            "type": "integer",
+            "title": "Номер ФД"
+          },
+          "numberInShift": {
+            "type": "integer",
+            "title": "Номер за смену",
+            "minimum": 0
+          },
+          "fpd": {
+            "type": "string",
+            "title": "ФПД",
+            "description": "Фискальный признак документа",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "cashier": {
+            "type": "string",
+            "title": "Кассир",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "taxationSystem": {
+            "type": "string",
+            "title": "Система налогообложения",
+            "description": "OSN - ОСН, USNIncome - УСН доход, USNIncomeExpenditure - УСН доход-расход, ENVD - ЕНВД, ESN - ЕСН, Patent - Патент",
+            "enum": [ "OSN", "USNIncome", "USNIncomeExpenditure", "ENVD", "ESN", "Patent" ]
+          },
+          "accountingType": {
+            "type": "string",
+            "title": "Признак расчета",
+            "description": "Income - Приход, IncomeReturn - Возврат прихода, Expenditure - Расход, ExpenditureReturn - Возврат расхода",
+            "enum": [ "Income", "IncomeReturn", "Expenditure", "ExpenditureReturn" ]
+          },
+          "sum": {
+            "type": "integer",
+            "title": "Сумма (копейки)",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "cash": {
+            "type": "integer",
+            "title": "Сумма нал (копейки)",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "electronic": {
+            "type": "integer",
+            "title": "Сумма безнал (копейки)",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "nondsSum": {
+            "type": "integer",
+            "title": "Сумма без НДС (копейки)",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "nds0Sum": {
+            "type": "integer",
+            "title": "Сумма с НДС 0% (копейки)",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "nds10": {
+            "type": "integer",
+            "title": "НДС 10% (копейки)"
+          },
+          "nds18": {
+            "type": "integer",
+            "title": "НДС 18% (копейки)"
+          },
+          "nds20": {
+            "type": "integer",
+            "title": "НДС 20% (копейки)"
+          },
+          "ndsC10": {
+            "type": "integer",
+            "title": "НДС 10/110 (копейки)"
+          },
+          "ndsC18": {
+            "type": "integer",
+            "title": "НДС 18/118 (копейки)"
+          },
+          "ndsC20": {
+            "type": "integer",
+            "title": "НДС 20/120 (копейки)"
+          },
+          "sumPrepaid": {
+            "type": "integer",
+            "title": "Сумма по чеку (БСО) предоплатой (копейки)",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "sumPostpaid": {
+            "type": "integer",
+            "title": "Сумма по чеку (БСО) постоплатой (копейки)",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "sumСounterclaims": {
+            "type": "integer",
+            "title": "Сумма по чеку (БСО) встречным предоставлением (копейки)",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          }
+        },
+        "required": [
+          "fnFactoryNumber",
+          "documentType",
+          "datetime",
+          "fdNumber",
+          "fpd"
+        ]
+      }
+    }
+  },
+  "required": [
+    "reportDate",
+    "counts"
+  ]
+}

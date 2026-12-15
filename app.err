@@ -1,0 +1,3 @@
+npm notice run taxcom-monitoring@1.0.0 start
+npm notice run node src/server.js
+^C^C

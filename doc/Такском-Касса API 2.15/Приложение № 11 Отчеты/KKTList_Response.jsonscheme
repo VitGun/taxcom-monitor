@@ -1,0 +1,168 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "Created": {
+      "type": "string",
+      "title":"Дата ответа"
+    },
+    "PageCount": {
+      "type": "integer",
+       "title":"Количество страниц"
+    },
+    "Infos": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "KktName": {
+              "type": "string",
+               "title":"Название ККТ"
+            },
+            "KktRegNumber": {
+              "type": "string",
+               "title":"РНМ ККТ"
+            },
+            "KktFactoryNumber": {
+              "type": "string",
+               "title":"Зав. Номер ККТ"
+            },
+            "KktModel": {
+              "type": "string",
+               "title":"Модель ККТ"
+            },
+            "FnFactoryNumber": {
+              "type": "string",
+               "title":"ФН ККТ"
+            },
+            "ShiftStatus": {
+              "type": "string",
+               "title":"Статус смены",
+               "description": "none – нет данных, open – открыта, closed – закрыта"
+            },
+            "KktStatus": {
+              "type": "string",
+               "title":"Состояние ККТ",
+               "description":"working – Подключена, hasError – Заканчивается оплата, blocked – Не оплачена, deleted – Отключена, adding – Подключение, deleting – Отключение, changeFn – Замена ФН, rejected – Отклонена"
+            },
+            "EndDate": {
+              "type": "string",
+               "title":"Оплачена по"
+            },
+            "NextLicType": {
+              "type": "string",
+               "title":"Будущая лицензия"
+            },
+            "FnStatus": {
+              "type": "string",
+               "title":"Состояние ФН",
+               "description":"notactive – Отключен, active – Активен, warning – Истекает, error - Истек"
+            },
+            "FnRegDate": {
+              "type": "string",
+              "title":"Дата регистрации ФН"
+            },
+            "FnMonthsCount": {
+              "type": "integer",
+               "title":"Срок действия ФН"
+            },
+            "FnExpiredDate": {
+              "type": "string",
+               "title":"Дата истечения ФН"
+            },
+            "LastDocumentDate": {
+              "type": "string",
+               "title":"Последний сеанс связи"
+            },
+            "LastDocumentStatus": {
+              "type": "integer",
+               "title":"Последний документ",
+            },
+            "OutletId": {
+              "type": "string",
+               "title":"ИД торговой точки"
+            },
+            "OutletName": {
+              "type": "string",
+               "title":"Название торговой точки"
+            },
+            "OutletCode": {
+              "type": "string",
+               "title":"Код торговой точки"
+            },
+            "OutletAddress": {
+              "type": "string",
+               "title":"Адрес торговой точки"
+            },
+            "IsSelfService": {
+              "type": "boolean",
+               "title":"Признак обслуживания ККТ",
+               "description":"True – касса на самообслуживании,False – касса на обслуживании у партнера"
+            },
+            "CtoName": {
+              "type": "string",
+               "title":"Наименование партнера"
+            },
+            "CtoInn": {
+              "type": "string",
+               "title":"ИНН партнера"
+            },
+            "CtoContactName": {
+              "type": "string",
+               "title":"ФИО контактного лица"
+            },
+            "CtoContactPhone": {
+              "type": "string",
+               "title":"Номер контактного лица"
+            },
+            "CtoContactEmail": {
+              "type": "string",
+               "title":"E-mail контактного лица"
+            }
+          },
+          "required": [
+            "KktName",
+            "KktRegNumber",
+            "KktFactoryNumber",
+            "KktModel",
+            "FnFactoryNumber",
+            "ShiftStatus",
+            "KktStatus",
+            "EndDate",
+            "NextLicType",
+            "FnStatus",
+            "FnRegDate",
+            "FnMonthsCount",
+            "FnExpiredDate",
+            "LastDocumentDate",
+            "LastDocumentStatus",
+            "OutletId",
+            "OutletName",
+            "OutletCode",
+            "OutletAddress",
+            "IsSelfService",
+            "CtoName",
+            "CtoInn",
+            "CtoContactName",
+            "CtoContactPhone",
+            "CtoContactEmail"
+          ]
+        }
+      ]
+    },
+    "Success": {
+      "type": "boolean"
+    },
+    "Message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "Created",
+    "PageCount",
+    "Infos",
+    "Success",
+    "Message"
+  ]
+}

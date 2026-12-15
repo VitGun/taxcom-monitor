@@ -1,0 +1,1199 @@
+'use strict';
+
+const content = document.getElementById('content');
+const modal = document.getElementById('receipt-modal');
+const modalBody = document.getElementById('receipt-modal-body');
+const toastEl = document.getElementById('toast');
+
+const state = {
+  kktCache: null,
+  receipts: { offset: 0, limit: 50, filters: {}, selected: new Set(), pageIds: [] },
+  report: { kktId: null, from: '', to: '', result: null },
+  alertTab: 'open',
+  syncBusy: false,
+  modalReceiptId: null
+};
+
+const STATE_LABELS = {
+  Active: 'Подключена',
+  Expires: 'Заканчивается оплата',
+  Expired: 'Не оплачена',
+  Inactive: 'Отключена',
+  Activation: 'Подключение',
+  Deactivation: 'Отключение',
+  FNChange: 'Замена ФН',
+  FNSRegistration: 'Регистрация в ФНС',
+  FNSRegistrationError: 'Ошибка регистрации в ФНС'
+};
+const SHIFT_LABELS = { Open: 'Открыта', Close: 'Закрыта', NoData: 'Нет данных' };
+const FN_STATE_LABELS = { Active: 'Активен', Expires: 'Истекает', Expired: 'Истёк', NotActive: 'Отключён' };
+const PROBLEM_LABELS = { OK: 'Норма', Warning: 'Предупреждение', Problem: 'Проблема' };
+const ALERT_TYPE_LABELS = {
+  offline: 'ККТ давно не в сети',
+  no_receipts: 'Давно нет чеков',
+  error_receipts: 'Чеки с ошибками / коррекции'
+};
+
+function esc(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function fmtMoney(kop) {
+  const value = Number(kop || 0) / 100;
+  return `${value.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽`;
+}
+
+function fmtAmount(kop) {
+  return (Number(kop || 0) / 100)
+    .toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    .replace(/\u00a0/g, ' ');
+}
+
+function fmtQty(value) {
+  if (value === null || value === undefined || value === '') return '1';
+  const number = Number(value);
+  if (!Number.isFinite(number)) return String(value);
+  return number.toLocaleString('ru-RU', { maximumFractionDigits: 3 }).replace(/\u00a0/g, ' ');
+}
+
+function fmtDate(value, withTime = true) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  const date = d.toLocaleDateString('ru-RU');
+  if (!withTime) return date;
+  return `${date} ${d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+function fmtDateOnly(value) {
+  if (!value) return '—';
+  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) return `${match[3]}.${match[2]}.${match[1]}`;
+  return fmtDate(value, false);
+}
+
+function dateInputValue(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function defaultPeriod(days = 7) {
+  const now = new Date();
+  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1);
+  return { from: dateInputValue(from), to: dateInputValue(to) };
+}
+
+function relativeTime(value) {
+  if (!value) return 'нет данных';
+  const diff = Date.now() - new Date(value).getTime();
+  if (!Number.isFinite(diff)) return '—';
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'только что';
+  if (mins < 60) return `${mins} мин назад`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} ч назад`;
+  const days = Math.floor(hours / 24);
+  return `${days} дн назад`;
+}
+
+function alertTypeLabel(type) {
+  return ALERT_TYPE_LABELS[type] || type;
+}
+
+function kktStateBadge(kkt) {
+  const cls = ['Active'].includes(kkt.state)
+    ? 'good'
+    : ['Expires', 'Activation', 'FNChange', 'FNSRegistration'].includes(kkt.state)
+      ? 'warn'
+      : 'neutral';
+  return `<span class="badge ${cls}">${esc(STATE_LABELS[kkt.state] || kkt.state || 'Нет данных')}</span>`;
+}
+
+function problemBadge(level) {
+  const cls = level === 'Problem' ? 'bad' : level === 'Warning' ? 'warn' : 'good';
+  return `<span class="badge ${cls}">${esc(PROBLEM_LABELS[level] || 'Норма')}</span>`;
+}
+
+function toast(message, bad = false) {
+  toastEl.textContent = message;
+  toastEl.className = `toast${bad ? ' bad' : ''}`;
+  toastEl.hidden = false;
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => {
+    toastEl.hidden = true;
+  }, 5200);
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {})
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  let payload = null;
+  const text = await response.text();
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = { error: text };
+    }
+  }
+  if (!response.ok) {
+    const error = new Error(payload?.error || `Ошибка ${response.status}`);
+    error.status = response.status;
+    error.payload = payload;
+    throw error;
+  }
+  return payload;
+}
+
+function setHeader(eyebrow, title) {
+  document.getElementById('page-eyebrow').textContent = eyebrow;
+  document.getElementById('page-title').textContent = title;
+}
+
+function setActiveNav(routeName) {
+  document.querySelectorAll('.nav a').forEach((link) => {
+    link.classList.toggle('active', link.dataset.route === routeName);
+  });
+}
+
+function parseRoute() {
+  const raw = (location.hash || '#/').slice(1);
+  const [pathPart, queryPart = ''] = raw.split('?');
+  const parts = pathPart.split('/').filter(Boolean);
+  return { parts, query: new URLSearchParams(queryPart) };
+}
+
+async function refreshChrome() {
+  try {
+    const dashboard = await api('/api/dashboard');
+    const last = dashboard.lastSyncRun;
+    const syncText = last
+      ? last.finishedAt
+        ? `${fmtDate(last.finishedAt)} · ${last.status === 'success' ? 'успешно' : last.status === 'partial' ? 'частично' : last.status === 'error' ? 'ошибка' : 'выполняется'}`
+        : 'выполняется…'
+      : 'Синхронизация ещё не запускалась';
+    document.getElementById('freshness').textContent = last ? `Обновлено: ${relativeTime(last.finishedAt || last.startedAt)}` : 'Нет данных синхронизации';
+    document.getElementById('side-last-sync').textContent = syncText;
+    const badge = document.getElementById('nav-alert-count');
+    if (dashboard.alerts.open > 0) {
+      badge.textContent = String(dashboard.alerts.open);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+    return dashboard;
+  } catch {
+    document.getElementById('freshness').textContent = 'Нет связи с сервером';
+    return null;
+  }
+}
+
+async function renderRoute() {
+  const { parts, query } = parseRoute();
+  const route = parts[0] || 'dashboard';
+  try {
+    if (route === 'dashboard' || route === '') {
+      setActiveNav('dashboard');
+      await renderDashboard();
+    } else if (route === 'kkt' && parts[1]) {
+      setActiveNav('kkt');
+      await renderKktDetail(Number(parts[1]));
+    } else if (route === 'kkt') {
+      setActiveNav('kkt');
+      await renderKktList();
+    } else if (route === 'receipts') {
+      setActiveNav('receipts');
+      await renderReceiptsPage(query);
+    } else if (route === 'reports') {
+      setActiveNav('reports');
+      await renderReportsPage(query);
+    } else if (route === 'alerts') {
+      setActiveNav('alerts');
+      await renderAlertsPage();
+    } else if (route === 'settings') {
+      setActiveNav('settings');
+      await renderSettingsPage();
+    } else {
+      setActiveNav('');
+      setHeader('Страница', 'Не найдено');
+      content.innerHTML = `<div class="card empty"><strong>Раздел не найден</strong><p>Проверьте адрес или вернитесь на <a href="#/" style="color:#2563eb">обзор</a>.</p></div>`;
+    }
+  } catch (error) {
+    content.innerHTML = `<div class="notice bad"><strong>Не удалось загрузить раздел.</strong><div style="margin-top:6px">${esc(error.message)}</div></div>`;
+  }
+}
+
+async function loadKktList() {
+  if (!state.kktCache) {
+    const data = await api('/api/kkt');
+    state.kktCache = data.items;
+  }
+  return state.kktCache;
+}
+
+function invalidateKktCache() {
+  state.kktCache = null;
+}
+
+function renderAlertItem(alert, withActions = false) {
+  return `<li class="alert-item">
+    <span class="alert-mark ${alert.severity === 'critical' ? 'critical' : ''}"></span>
+    <div class="alert-body">
+      <div class="alert-title"><a href="#/kkt/${alert.kktId}" style="color:#1d4ed8">${esc(alert.kktName || alert.kktRegNumber || 'ККТ')}</a> · ${esc(alertTypeLabel(alert.alertType))}</div>
+      <div class="alert-desc">${esc(alert.message)}</div>
+      <div class="cell-sub">${esc(alert.details?.value || '')} · открыто ${fmtDate(alert.openedAt)}${alert.lastNotifiedAt ? ` · уведомление ${fmtDate(alert.lastNotifiedAt)}` : ''}</div>
+    </div>
+    ${withActions && alert.status === 'open' ? `<button class="btn small" data-action="resolve-alert" data-id="${alert.id}">Закрыть</button>` : ''}
+  </li>`;
+}
+
+async function renderDashboard() {
+  setHeader('Мониторинг', 'Обзор');
+  content.innerHTML = `<div class="loading">Загрузка обзора…</div>`;
+  const [dashboard, alertsData] = await Promise.all([
+    refreshChrome(),
+    api('/api/alerts?status=open')
+  ]);
+  if (!dashboard) throw new Error('Сервер не вернул данные обзора');
+  const last = dashboard.lastSyncRun;
+  const syncNotice = last?.error
+    ? `<div class="notice ${last.status === 'error' ? 'bad' : 'warn'} section-gap"><strong>Последняя синхронизация: ${last.status === 'error' ? 'ошибка' : 'частично'}.</strong><div style="margin-top:5px">${esc(last.error)}</div></div>`
+    : '';
+  content.innerHTML = `
+    <div class="grid kpis">
+      <div class="card kpi"><span class="kpi-accent"></span><div class="kpi-label">ККТ на мониторинге</div><div class="kpi-value">${dashboard.kkt.total}</div><div class="kpi-note">${dashboard.kkt.active} подключено · ${dashboard.kkt.stopped} остановлено</div></div>
+      <div class="card kpi ${dashboard.alerts.open ? 'warn' : 'good'}"><span class="kpi-accent"></span><div class="kpi-label">Открытые предупреждения</div><div class="kpi-value">${dashboard.alerts.open}</div><div class="kpi-note">${dashboard.alerts.critical} критичных · ${dashboard.alerts.warning} предупреждений</div></div>
+      <div class="card kpi ${dashboard.kkt.offline ? 'bad' : 'good'}"><span class="kpi-accent"></span><div class="kpi-label">ККТ не в сети</div><div class="kpi-value">${dashboard.kkt.offline}</div><div class="kpi-note">последний выход старше ${dashboard.thresholds.offline_hours} ч</div></div>
+      <div class="card kpi"><span class="kpi-accent"></span><div class="kpi-label">Чеки сегодня</div><div class="kpi-value">${dashboard.today.receipts}</div><div class="kpi-note">приход ${fmtMoney(dashboard.today.incomeKop)} · возврат ${fmtMoney(dashboard.today.returnKop)}</div></div>
+    </div>
+    ${syncNotice}
+    <div class="grid two section-gap">
+      <section class="card">
+        <div class="card-head">
+          <div><h2 class="card-title">Последние предупреждения</h2><div class="card-sub">Открытые проблемы по ККТ</div></div>
+          <a class="btn small" href="#/alerts">Все предупреждения</a>
+        </div>
+        ${alertsData.items.length ? `<ul class="list-clean">${alertsData.items.slice(0, 7).map((a) => renderAlertItem(a)).join('')}</ul>` : `<div class="empty"><strong>Открытых предупреждений нет</strong><span>Все ККТ работают в пределах заданных порогов</span></div>`}
+      </section>
+      <div class="grid">
+        <section class="card">
+          <div class="card-head"><div><h2 class="card-title">Состояние парка ККТ</h2></div></div>
+          <table class="data">
+            <tbody>
+              <tr><td>Подключено</td><td class="right strong">${dashboard.kkt.active}</td></tr>
+              <tr><td>Остановлено / отключено</td><td class="right strong">${dashboard.kkt.stopped}</td></tr>
+              <tr><td>С признаком проблемы</td><td class="right strong">${dashboard.kkt.problem}</td></tr>
+              <tr><td>Ошибки по чекам за 24 ч</td><td class="right strong">${dashboard.today.errors}</td></tr>
+              <tr><td>Предупреждений ещё не отправлено</td><td class="right strong">${dashboard.alerts.notNotified}</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="card">
+          <div class="card-head"><div><h2 class="card-title">Синхронизация</h2><div class="card-sub">Автоопрос каждые ${dashboard.syncIntervalMinutes ?? '—'} мин</div></div></div>
+          <div class="small muted">Последний запуск</div>
+          <div class="strong" style="margin:4px 0 8px">${last ? `${fmtDate(last.finishedAt || last.startedAt)} · ${esc(last.status)}` : 'ещё не запускалась'}</div>
+          ${last?.stats ? `<div class="small muted">ККТ: ${last.stats.kktSynced || 0} из ${last.stats.kktDiscovered || 0} · смен: ${last.stats.shifts || 0} · документов: ${last.stats.documents || 0}</div>` : ''}
+          <div style="margin-top:12px"><button class="btn primary small" data-action="sync-all">Запустить синхронизацию</button></div>
+          <div class="small muted" style="margin-top:10px">Почта: ${dashboard.smtpConfigured ? 'SMTP настроен' : 'SMTP не настроен (только журнал)'}${dashboard.lastEmail ? ` · последнее письмо: ${esc(dashboard.lastEmail.status)} ${fmtDate(dashboard.lastEmail.createdAt)}` : ''}</div>
+        </section>
+      </div>
+    </div>
+    <div class="footer-note">Данные ОФД Такском · пороги предупреждений: не в сети ${dashboard.thresholds.offline_hours} ч, нет чеков ${dashboard.thresholds.no_receipt_hours} ч</div>`;
+  if (!last) refreshChrome();
+}
+
+async function renderKktList() {
+  setHeader('Реестр', 'ККТ');
+  content.innerHTML = `<div class="loading">Загрузка списка ККТ…</div>`;
+  const items = await loadKktList();
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><h2 class="card-title">ККТ в мониторинге</h2><div class="card-sub">Всего ${items.length} · данные обновляются из ОФД Такском</div></div>
+        <div class="toolbar">
+          <div class="field" style="min-width:260px"><label for="kkt-search">Поиск</label><input id="kkt-search" type="text" placeholder="Название, РНМ, заводской номер, ФН"></div>
+          <button class="btn" data-action="sync-all">Синхронизировать</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>ККТ</th><th>Состояние</th><th>Смена</th><th>Последний выход в сеть</th><th>Последний чек</th><th class="num">Чеков 30 дн.</th><th>Тревоги</th><th></th></tr></thead>
+          <tbody id="kkt-tbody">${renderKktRows(items)}</tbody>
+        </table>
+      </div>
+    </div>`;
+  const search = document.getElementById('kkt-search');
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    const filtered = items.filter((item) =>
+      [item.name, item.kktRegNumber, item.kktFactoryNumber, item.fnNumber, item.outletName, item.model]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
+    );
+    document.getElementById('kkt-tbody').innerHTML = renderKktRows(filtered);
+  });
+}
+
+function renderKktRows(items) {
+  if (!items.length) {
+    return `<tr><td colspan="8"><div class="empty"><strong>ККТ не найдены</strong><span>Нажмите «Синхронизировать», чтобы загрузить список из ОФД, или измените условия поиска.</span></div></td></tr>`;
+  }
+  return items
+    .map(
+      (k) => `<tr>
+      <td><a class="cell-main" href="#/kkt/${k.id}" style="color:#1d4ed8">${esc(k.name || 'Без названия')}</a>
+        <div class="cell-sub">РНМ ${esc(k.kktRegNumber || '—')}${k.fnNumber ? ` · ФН ${esc(k.fnNumber)}` : ''}${k.model ? ` · ${esc(k.model)}` : ''}</div>
+        ${k.outletName ? `<div class="cell-sub">${esc(k.outletName)}${k.outletAddress ? `, ${esc(k.outletAddress)}` : ''}</div>` : ''}</td>
+      <td>${kktStateBadge(k)}<div style="margin-top:4px">${problemBadge(k.problemIndicator)}</div></td>
+      <td>${esc(SHIFT_LABELS[k.shiftStatus] || k.shiftStatus || '—')}</td>
+      <td><div>${fmtDate(k.lastDocumentAt)}</div><div class="cell-sub">${relativeTime(k.lastDocumentAt)}</div></td>
+      <td><div>${fmtDate(k.lastReceiptAt)}</div><div class="cell-sub">${relativeTime(k.lastReceiptAt)}</div></td>
+      <td class="num">${k.receipts30d ?? 0}${k.errorReceipts24h ? `<div class="cell-sub" style="color:#b91c1c">ошибок 24ч: ${k.errorReceipts24h}</div>` : ''}</td>
+      <td>${k.openAlerts ? `<span class="badge ${k.problemIndicator === 'Problem' ? 'bad' : 'warn'}">${k.openAlerts}</span>` : `<span class="badge good">0</span>`}</td>
+      <td class="nowrap">
+        <a class="btn small" href="#/kkt/${k.id}">Открыть</a>
+        <button class="btn small" data-action="sync-kkt" data-id="${k.id}" title="Загрузить смены и чеки за последние 7 дней">Обновить</button>
+      </td>
+    </tr>`
+    )
+    .join('');
+}
+
+async function renderKktDetail(id) {
+  content.innerHTML = `<div class="loading">Загрузка ККТ…</div>`;
+  const data = await api(`/api/kkt/${id}`);
+  const k = data.kkt;
+  setHeader('Карточка ККТ', k.name || k.kktRegNumber || 'ККТ');
+  content.innerHTML = `
+    <div class="card">
+      <div class="detail-head">
+        <div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px">${kktStateBadge(k)} ${problemBadge(k.problemIndicator)} ${k.shiftStatus ? `<span class="badge info">Смена: ${esc(SHIFT_LABELS[k.shiftStatus] || k.shiftStatus)}</span>` : ''}</div>
+          <h2 class="detail-title">${esc(k.name || 'Без названия')}</h2>
+          <div class="muted small" style="margin-top:4px">РНМ ${esc(k.kktRegNumber || '—')} · заводской № ${esc(k.kktFactoryNumber || '—')} · ФН ${esc(k.fnNumber || '—')}</div>
+        </div>
+        <div class="toolbar">
+          <a class="btn" href="#/receipts?kktId=${k.id}">Чеки ККТ</a>
+          <a class="btn" href="#/reports?kkt=${k.id}">Отчёт</a>
+          <button class="btn primary" data-action="sync-kkt" data-id="${k.id}">Синхронизировать ККТ</button>
+        </div>
+      </div>
+      ${k.lastSyncError ? `<div class="notice bad section-gap"><strong>Ошибка синхронизации:</strong> ${esc(k.lastSyncError)}</div>` : ''}
+      <div class="info-grid">
+        <div><div class="info-label">Модель ККТ</div><div class="info-value">${esc(k.model || '—')}</div></div>
+        <div><div class="info-label">Состояние ФН</div><div class="info-value">${esc(FN_STATE_LABELS[k.fnState] || k.fnState || '—')}</div></div>
+        <div><div class="info-label">Регистрация ФН</div><div class="info-value">${fmtDate(k.fnRegDate, false)}</div></div>
+        <div><div class="info-label">Срок действия ФН</div><div class="info-value">${fmtDate(k.fnExpireDate, false)}${k.fnMonthsCount ? ` <span class="muted small">(${k.fnMonthsCount} мес.)</span>` : ''}</div></div>
+        <div><div class="info-label">Последний выход в сеть</div><div class="info-value">${fmtDate(k.lastDocumentAt)} <span class="muted small">${relativeTime(k.lastDocumentAt)}</span></div></div>
+        <div><div class="info-label">Последний документ</div><div class="info-value">${esc(PROBLEM_LABELS[k.lastDocumentState] || k.lastDocumentState || '—')}</div></div>
+        <div><div class="info-label">Последний чек</div><div class="info-value">${fmtDate(k.lastReceiptAt)} <span class="muted small">${relativeTime(k.lastReceiptAt)}</span></div></div>
+        <div><div class="info-label">Оплачена по</div><div class="info-value">${fmtDate(k.cashdeskEndDate, false)}</div></div>
+        <div><div class="info-label">Торговая точка</div><div class="info-value">${esc(k.outletName || '—')}<div class="cell-sub">${esc(k.outletAddress || '')}</div></div></div>
+        <div><div class="info-label">Обслуживающий партнёр</div><div class="info-value">${esc(k.partnerName || '—')}<div class="cell-sub">${esc(k.partnerPhone || k.partnerContactPhone || '')}</div></div></div>
+        <div><div class="info-label">Последняя синхронизация</div><div class="info-value">${fmtDate(k.lastSyncAt)}</div></div>
+        <div><div class="info-label">Чеков за 30 дней</div><div class="info-value">${k.receipts30d ?? 0}${k.errorReceipts24h ? ` <span class="badge bad">ошибок 24ч: ${k.errorReceipts24h}</span>` : ''}</div></div>
+      </div>
+    </div>
+
+    <div class="grid two section-gap">
+      <section class="card">
+        <div class="card-head"><div><h2 class="card-title">Последние чеки</h2><div class="card-sub">Нажмите на чек, чтобы открыть человекочитаемый вид</div></div><a class="btn small" href="#/receipts?kktId=${k.id}">Все чеки</a></div>
+        ${data.lastReceipts.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Дата</th><th>Смена</th><th>Кассир</th><th>Тип</th><th class="num">Сумма</th></tr></thead><tbody>${data.lastReceipts.map((r) => `<tr class="row-link" data-action="open-receipt" data-id="${r.id}"><td>${fmtDate(r.datetime)}<div class="cell-sub">ФД ${r.fdNumber}</div></td><td>${r.shiftNumber ?? '—'}</td><td>${esc(r.cashier || '—')}</td><td>${esc(r.docTypeLabel)}${r.isError ? ` <span class="badge warn">${esc(r.errorReason || 'внимание')}</span>` : ''}</td><td class="num strong">${fmtMoney(r.totalKop)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty"><strong>Чеков пока нет</strong><span>Нажмите «Синхронизировать ККТ», чтобы загрузить смены и документы.</span></div>`}
+      </section>
+      <section class="card">
+        <div class="card-head"><div><h2 class="card-title">Открытые предупреждения</h2></div></div>
+        ${data.alerts.length ? `<ul class="list-clean">${data.alerts.map((a) => renderAlertItem(a)).join('')}</ul>` : `<div class="empty"><strong>Предупреждений нет</strong><span>ККТ в пределах порогов</span></div>`}
+      </section>
+    </div>
+
+    <section class="card section-gap">
+      <div class="card-head"><div><h2 class="card-title">Смены</h2><div class="card-sub">Последние смены, загруженные из ОФД</div></div></div>
+      ${data.shifts.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>№ смены</th><th>Открыта</th><th>Закрыта</th><th class="num">Чеков</th></tr></thead><tbody>${data.shifts.map((s) => `<tr><td class="strong">${s.shiftNumber}</td><td>${fmtDate(s.openAt)}</td><td>${fmtDate(s.closeAt)}</td><td class="num">${s.receiptCount ?? '—'}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty"><strong>Смены не загружены</strong><span>Синхронизируйте ККТ за нужный период.</span></div>`}
+    </section>
+    <details class="raw card section-gap"><summary>Технические данные из ОФД</summary><pre class="raw-json">${esc(JSON.stringify({ raw: data.raw, infoRaw: data.infoRaw }, null, 2))}</pre></details>`;
+}
+
+function receiptsQueryFromState() {
+  const f = state.receipts.filters;
+  const params = new URLSearchParams();
+  if (f.kktId) params.set('kktId', f.kktId);
+  if (f.from) params.set('from', f.from);
+  if (f.to) params.set('to', f.to);
+  if (f.type) params.set('type', f.type);
+  if (f.search) params.set('search', f.search);
+  if (f.onlyErrors) params.set('onlyErrors', '1');
+  params.set('limit', String(state.receipts.limit));
+  params.set('offset', String(state.receipts.offset));
+  return params;
+}
+
+async function renderReceiptsPage(query) {
+  setHeader('Документы', 'Чеки');
+  content.innerHTML = `<div class="loading">Загрузка чеков…</div>`;
+  const kktList = await loadKktList();
+  const period = defaultPeriod(30);
+  const filters = {
+    kktId: query.get('kktId') || '',
+    from: period.from,
+    to: period.to,
+    type: '',
+    search: '',
+    onlyErrors: false
+  };
+  state.receipts.filters = filters;
+  state.receipts.offset = 0;
+  state.receipts.selected = new Set();
+  state.receipts.pageIds = [];
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Поиск чеков</h2><div class="card-sub">Просмотр кассовых чеков в человекочитаемом виде</div></div></div>
+      <form id="receipts-filter" class="toolbar">
+        <div class="field grow"><label for="rf-kkt">ККТ</label><select id="rf-kkt"><option value="">Все ККТ</option>${kktList.map((k) => `<option value="${k.id}" ${String(k.id) === String(filters.kktId) ? 'selected' : ''}>${esc(k.name || k.kktRegNumber)} · ${esc(k.kktRegNumber)}</option>`).join('')}</select></div>
+        <div class="field"><label for="rf-from">С даты</label><input id="rf-from" type="date" value="${filters.from}"></div>
+        <div class="field"><label for="rf-to">По дату</label><input id="rf-to" type="date" value="${filters.to}"></div>
+        <div class="field"><label for="rf-type">Тип</label><select id="rf-type"><option value="">Все документы-чеки</option><option value="3">Кассовый чек</option><option value="4">БСО</option><option value="31">Чек коррекции</option><option value="41">БСО коррекции</option></select></div>
+        <div class="field grow"><label for="rf-search">Поиск</label><input id="rf-search" type="text" placeholder="Кассир, ФД, название ККТ"></div>
+        <label class="check" style="padding-bottom:8px"><input id="rf-errors" type="checkbox"> Только требующие внимания</label>
+        <button class="btn primary" type="submit">Найти</button>
+      </form>
+    </div>
+    <div id="receipts-result" class="card flush section-gap"><div class="loading">Загрузка…</div></div>`;
+  document.getElementById('receipts-filter').addEventListener('submit', (event) => {
+    event.preventDefault();
+    state.receipts.filters = {
+      kktId: document.getElementById('rf-kkt').value,
+      from: document.getElementById('rf-from').value,
+      to: document.getElementById('rf-to').value,
+      type: document.getElementById('rf-type').value,
+      search: document.getElementById('rf-search').value.trim(),
+      onlyErrors: document.getElementById('rf-errors').checked
+    };
+    state.receipts.offset = 0;
+    state.receipts.selected = new Set();
+    loadReceipts();
+  });
+  await loadReceipts();
+}
+
+async function loadReceipts() {
+  const box = document.getElementById('receipts-result');
+  if (!box) return;
+  box.innerHTML = `<div class="loading">Загрузка чеков…</div>`;
+  try {
+    const data = await api(`/api/receipts?${receiptsQueryFromState().toString()}`);
+    if (!data.items.length) {
+      box.innerHTML = `<div class="empty"><strong>Чеки не найдены</strong><span>Измените период или синхронизируйте ККТ за нужные даты.</span></div>`;
+      return;
+    }
+    const from = state.receipts.offset + 1;
+    const to = Math.min(state.receipts.offset + data.limit, data.total);
+    state.receipts.pageIds = data.items.map((r) => r.id);
+    const selected = state.receipts.selected;
+    const allSelected = data.items.length > 0 && data.items.every((r) => selected.has(r.id));
+    box.innerHTML = `<div class="selection-bar no-print">
+        <div class="toolbar">
+          <span class="small"><strong>Выбрано: <span id="selected-receipts-count">${selected.size}</span></strong></span>
+          <button class="btn small" data-action="select-all-receipts">Выбрать все на странице</button>
+          <button class="btn small" data-action="clear-receipts-selection" ${selected.size ? '' : 'disabled'}>Снять выбор</button>
+        </div>
+        <div class="toolbar">
+          <input id="receipts-email-to" type="text" placeholder="Email получателей через запятую (пусто — из настроек)">
+          <button class="btn primary small" data-action="send-receipts-email" id="send-receipts-email-btn" ${selected.size ? '' : 'disabled'}>Отправить PDF на email</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="data">
+      <thead><tr><th><input type="checkbox" id="receipts-check-all" aria-label="Выбрать все на странице" ${allSelected ? 'checked' : ''}></th><th>Дата</th><th>ККТ</th><th>Смена</th><th>Кассир</th><th>Тип</th><th class="num">Сумма</th><th>Оплата</th></tr></thead>
+      <tbody>${data.items.map((r) => `<tr class="row-link" data-action="open-receipt" data-id="${r.id}">
+        <td><input type="checkbox" class="receipt-check" data-receipt-id="${r.id}" ${selected.has(r.id) ? 'checked' : ''} aria-label="Выбрать чек ${r.fdNumber}"></td>
+        <td><div class="cell-main">${fmtDate(r.datetime)}</div><div class="cell-sub">ФД ${r.fdNumber}${r.fpd ? ` · ФПД ${esc(r.fpd)}` : ''}</div></td>
+        <td>${esc(r.kktName || '')}<div class="cell-sub">${esc(r.kktRegNumber || '')}</div></td>
+        <td>${r.shiftNumber ?? '—'}</td>
+        <td>${esc(r.cashier || '—')}</td>
+        <td>${esc(r.docTypeLabel)}<div class="cell-sub">${esc(r.accountingLabel || '')}${r.isError ? ` · <span style="color:#b45309">${esc(r.errorReason || 'внимание')}</span>` : ''}</div></td>
+        <td class="num strong">${fmtMoney(r.totalKop)}</td>
+        <td class="small muted">нал ${fmtMoney(r.cashKop)}${r.electronicKop ? `<br>безнал ${fmtMoney(r.electronicKop)}` : ''}${r.isCorrection ? '<br><span class="badge warn">коррекция</span>' : ''}</td>
+      </tr>`).join('')}</tbody></table></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-top:1px solid #e2e8f0">
+        <span class="small muted">Показано ${from}–${to} из ${data.total}</span>
+        <span class="toolbar"><button class="btn small" data-action="receipts-page" data-dir="-1" ${state.receipts.offset <= 0 ? 'disabled' : ''}>← Назад</button><button class="btn small" data-action="receipts-page" data-dir="1" ${to >= data.total ? 'disabled' : ''}>Вперёд →</button></span>
+      </div>`;
+  } catch (error) {
+    box.innerHTML = `<div class="notice bad" style="margin:14px"><strong>Не удалось загрузить чеки.</strong> ${esc(error.message)}</div>`;
+  }
+}
+
+async function openReceipt(id) {
+  state.modalReceiptId = id;
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  modalBody.innerHTML = `<div class="loading">Загружаем чек из ОФД…</div>`;
+  try {
+    const data = await api(`/api/receipts/${id}`);
+    renderReceiptModal(data);
+  } catch (error) {
+    modalBody.innerHTML = `<div class="notice bad"><strong>Не удалось открыть чек.</strong><div>${esc(error.message)}</div><div style="margin-top:12px"><button class="btn" data-action="close-receipt">Закрыть</button></div></div>`;
+  }
+}
+
+function renderReceiptModal(data) {
+  const r = data.receipt;
+  const readable = data.readable;
+  const meta = readable?.meta || {};
+  const totals = readable?.totals || {
+    totalKop: r.totalKop,
+    cashKop: r.cashKop,
+    electronicKop: r.electronicKop,
+    prepaidKop: r.prepaidKop,
+    postpaidKop: r.postpaidKop,
+    counterclaimsKop: r.counterclaimsKop
+  };
+  const items = readable?.items || [];
+  const vatTotals = readable?.vatTotals || [];
+  const ffdVersion = readable?.documentFormatVersion || '';
+  const accounting = meta.accounting || r.accountingLabel || '';
+  const cashier = meta.cashier || r.cashier || '—';
+  const dateValue = meta.date || r.datetime;
+  const shift = meta.shift ?? r.shiftNumber ?? '—';
+  const fn = meta.fn || r.fnNumber || '—';
+  const reg = meta.regNumber || data.kkt?.regNumber || '—';
+  const inn = meta.inn || '—';
+  const fd = meta.fd ?? r.fdNumber ?? '—';
+  const fpd = meta.fpd || r.fpd || '—';
+  const taxation = meta.taxation || r.taxationLabel || '—';
+  const user = meta.user || '—';
+  const place = meta.place || data.kkt?.name || '—';
+  const checkNumber = meta.checkNumber ?? r.numberInShift ?? '—';
+  const cashierInn = meta.cashierInn || '—';
+  const itemsHtml = items.length
+    ? items
+        .map(
+          (item, index) => `<div class="tape-item">
+            <div class="tape-item-name">${index + 1}. ${esc(item.name || 'Позиция')}</div>
+            <div class="tape-row"><span>${fmtQty(item.quantity)} × ${fmtAmount(item.priceKop)}</span><span>= ${fmtAmount(item.sumKop)}</span></div>
+            ${item.vatRateLabel ? `<div class="tape-small">${esc(item.vatRateLabel)}</div>` : ''}
+            ${item.vatKop !== null && item.vatKop !== undefined ? `<div class="tape-row tape-small"><span>сумма НДС за товар</span><span>${fmtAmount(item.vatKop)}</span></div>` : ''}
+            ${item.supplierInn ? `<div class="tape-small">ИНН поставщика: ${esc(item.supplierInn)}</div>` : ''}
+            ${(item.agents || []).map((agent) => `${agent.name ? `<div class="tape-small">Поставщик: ${esc(agent.name)}</div>` : ''}${agent.phone ? `<div class="tape-small">Телефон поставщика: ${esc(agent.phone)}</div>` : ''}`).join('')}
+            ${item.subjectLabel ? `<div class="tape-small">${esc(item.subjectLabel)}</div>` : ''}
+            ${item.paymentLabel ? `<div class="tape-small">${esc(item.paymentLabel)}</div>` : ''}
+          </div>`
+        )
+        .join('')
+    : `<div class="tape-center tape-small">Позиции не загружены</div>`;
+  const payRows = [
+    ['Наличные', totals.cashKop],
+    ['Безналичные', totals.electronicKop],
+    ['Предоплата', totals.prepaidKop],
+    ['Постоплата', totals.postpaidKop],
+    ['Встречное предоставление', totals.counterclaimsKop]
+  ]
+    .filter(([, value]) => Number(value) > 0)
+    .map(([label, value]) => `<div class="tape-row"><span>${label}</span><span>${fmtAmount(value)}</span></div>`)
+    .join('');
+  const vatTotalsHtml = vatTotals
+    .map((row) => `<div class="tape-row"><span>${esc(row.label)}</span><span>${fmtAmount(row.amountKop)}</span></div>`)
+    .join('');
+  const qrHtml = data.qrDataUrl
+    ? `<div class="tape-qr"><img src="${data.qrDataUrl}" alt="QR-код чека"></div>`
+    : '';
+  const tape = `
+    <div class="receipt-tape-wrap">
+      <div class="receipt-tape">
+        <div class="tape-center tape-title">КАССОВЫЙ ЧЕК</div>
+        ${ffdVersion ? `<div class="tape-center tape-small">«версия ФФД ${esc(ffdVersion)}»</div>` : ''}
+        ${accounting ? `<div class="tape-center tape-op">${esc(accounting)}</div>` : ''}
+        <div class="tape-sep"></div>
+        ${itemsHtml}
+        <div class="tape-sep"></div>
+        <div class="tape-total"><span>ИТОГО:</span><span>${fmtAmount(totals.totalKop)}</span></div>
+        ${payRows}
+        ${vatTotalsHtml}
+        <div class="tape-sep"></div>
+        <div class="tape-fiscal">
+          <div>Вид налогообложения ${esc(taxation)}</div>
+          <div>РЕГ. НОМЕР ККТ: ${esc(reg)}</div>
+          <div>ФН: № ${esc(fn)}</div>
+          <div>ФД: № ${esc(fd)}</div>
+          <div>ФПД: # ${esc(fpd)}</div>
+        </div>
+        <div class="tape-sep"></div>
+        <div class="tape-fiscal">
+          <div>Пользователь: ${esc(user)}</div>
+          <div>Место расчета: ${esc(place)}</div>
+          <div>ИНН ${esc(inn)}</div>
+          <div>Дата: ${fmtDate(dateValue)}</div>
+          <div>Чек № ${esc(checkNumber)}</div>
+          <div>Смена № ${esc(shift)}</div>
+          <div>Кассир ${esc(cashier)}</div>
+          ${cashierInn !== '—' ? `<div>ИНН кассира: ${esc(cashierInn)}</div>` : ''}
+        </div>
+        ${qrHtml ? `<div class="tape-sep"></div>${qrHtml}` : ''}
+      </div>
+    </div>`;
+
+  modalBody.innerHTML = `
+    <button class="modal-close" data-action="close-receipt" aria-label="Закрыть">×</button>
+    <div class="no-print" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px;padding-right:36px">
+      <div><div class="eyebrow">Чек · ${esc(r.docTypeLabel)}</div><div class="small muted">${esc(data.kkt?.name || '')} · ${esc(data.kkt?.regNumber || '')} · сумма ${fmtMoney(r.totalKop)}</div></div>
+      <div class="receipt-modal-actions">
+        <input id="receipt-email-to" type="text" placeholder="Email (пусто — из настроек)">
+        <button class="btn small primary" data-action="send-receipt-email" data-id="${r.id}">Отправить PDF</button>
+        <a class="btn small" href="/api/receipts/${r.id}/pdf">Скачать PDF</a>
+        <button class="btn small" data-action="reload-receipt" data-id="${r.id}">Загрузить из ОФД</button>
+        <button class="btn small" data-action="print-receipt">Печать</button>
+      </div>
+    </div>
+    ${!readable ? `<div class="notice warn no-print" style="margin-bottom:12px"><strong>Человекочитаемые данные ещё не загружены.</strong> ${esc(data.infoError || 'Нажмите «Загрузить из ОФД», чтобы получить теги документа.')}</div>` : ''}
+    ${tape}
+    <div class="no-print">
+      ${readable && readable.tags.length ? `<details class="raw"><summary>Теги фискального документа (${readable.tags.length})</summary><div class="table-wrap" style="margin-top:8px"><table class="data"><thead><tr><th>Тег</th><th>Показатель</th><th>Значение</th></tr></thead><tbody>${readable.tags.map((t) => `<tr><td class="mono">${esc(t.tag)}</td><td>${esc(t.label)}</td><td>${esc(t.display)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+      <details class="raw"><summary>Исходный JSON из ОФД</summary><pre class="raw-json">${esc(JSON.stringify({ documentInfo: data.documentInfo, documentList: data.raw }, null, 2))}</pre></details>
+    </div>`;
+  modal.querySelector('.modal-card').scrollTop = 0;
+}
+
+function closeReceipt() {
+  modal.hidden = true;
+  modalBody.innerHTML = '';
+  document.body.style.overflow = '';
+  state.modalReceiptId = null;
+}
+
+async function renderReportsPage(query) {
+  setHeader('Аналитика', 'Отчёты');
+  content.innerHTML = `<div class="loading">Загрузка отчётов…</div>`;
+  const kktList = await loadKktList();
+  const period = defaultPeriod(7);
+  const initialKkt = query.get('kkt') || (kktList[0] ? String(kktList[0].id) : '');
+  state.report = { kktId: initialKkt, from: period.from, to: period.to, result: null };
+  content.innerHTML = `
+    <div class="card no-print">
+      <div class="card-head"><div><h2 class="card-title">Отчёт по ККТ: кассиры, даты и формы оплаты</h2><div class="card-sub">По каждому кассиру за дату: приход, возврат, наличные и безналичные</div></div></div>
+      <form id="report-form" class="toolbar">
+        <div class="field grow"><label for="rep-kkt">ККТ</label><select id="rep-kkt">${kktList.map((k) => `<option value="${k.id}" ${String(k.id) === String(initialKkt) ? 'selected' : ''}>${esc(k.name || k.kktRegNumber)} · РНМ ${esc(k.kktRegNumber)}</option>`).join('')}</select></div>
+        <div class="field"><label for="rep-from">С даты</label><input id="rep-from" type="date" value="${period.from}"></div>
+        <div class="field"><label for="rep-to">По дату</label><input id="rep-to" type="date" value="${period.to}"></div>
+        <div class="field" style="min-width:auto"><label>Период</label><div class="toolbar" style="gap:5px"><button type="button" class="btn small" data-action="report-preset" data-days="1">Сегодня</button><button type="button" class="btn small" data-action="report-preset" data-days="7">7 дней</button><button type="button" class="btn small" data-action="report-preset" data-days="30">30 дней</button></div></div>
+        <button class="btn primary" type="submit">Сформировать</button>
+        <button class="btn" type="button" data-action="report-load-period">Загрузить данные за период</button>
+      </form>
+    </div>
+    <div id="report-result" class="section-gap"></div>`;
+  document.getElementById('report-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    await generateReport();
+  });
+  if (kktList.length) await generateReport();
+  else document.getElementById('report-result').innerHTML = `<div class="card empty"><strong>Нет ККТ для отчёта</strong><span>Сначала синхронизируйте список ККТ.</span></div>`;
+}
+
+async function generateReport() {
+  const kktId = document.getElementById('rep-kkt')?.value;
+  const from = document.getElementById('rep-from')?.value;
+  const to = document.getElementById('rep-to')?.value;
+  if (!kktId) return;
+  state.report = { kktId, from, to, result: null };
+  const box = document.getElementById('report-result');
+  box.innerHTML = `<div class="card loading">Формируем отчёт…</div>`;
+  try {
+    const data = await api(`/api/kkt/${kktId}/report?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    state.report.result = data;
+    renderReportResult(data);
+  } catch (error) {
+    box.innerHTML = `<div class="notice bad"><strong>Не удалось сформировать отчёт.</strong> ${esc(error.message)}</div>`;
+  }
+}
+
+function renderReportResult(report) {
+  const box = document.getElementById('report-result');
+  const t = report.totals;
+  const forms = [
+    ['cash', 'Наличные'],
+    ['electronic', 'Безналичные'],
+    ['prepaid', 'Предоплата (аванс)'],
+    ['postpaid', 'Постоплата (кредит)'],
+    ['counterclaims', 'Встречное предоставление']
+  ];
+  const valueCell = (form) => {
+    const f = form;
+    if (!f.income && !f.return) return `<span class="muted">—</span>`;
+    return `<div>${fmtMoney(f.income)}</div>${f.return ? `<div class="cell-sub" style="color:#b91c1c">возврат ${fmtMoney(f.return)}</div>` : ''}`;
+  };
+  box.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><h2 class="card-title">${esc(report.kkt.name || report.kkt.kktRegNumber)}</h2><div class="card-sub">РНМ ${esc(report.kkt.kktRegNumber || '—')} · ФН ${esc(report.kkt.fnNumber || '—')} · период ${fmtDate(report.period.from, false)} — ${fmtDate(new Date(new Date(report.period.to).getTime() - 1), false)}</div></div>
+        <div class="toolbar no-print"><a class="btn small" href="/api/kkt/${report.kkt.id}/report.csv?from=${encodeURIComponent(state.report.from)}&to=${encodeURIComponent(state.report.to)}">Скачать CSV</a><button class="btn small primary" data-action="print-report">Печать</button></div>
+      </div>
+      <div class="grid kpis">
+        <div class="card kpi" style="box-shadow:none"><span class="kpi-accent"></span><div class="kpi-label">Приход</div><div class="kpi-value" style="font-size:24px">${fmtMoney(t.incomeSum)}</div><div class="kpi-note">чеков: ${t.incomeCount}</div></div>
+        <div class="card kpi warn" style="box-shadow:none"><span class="kpi-accent"></span><div class="kpi-label">Возврат прихода</div><div class="kpi-value" style="font-size:24px">${fmtMoney(t.returnSum)}</div><div class="kpi-note">чеков: ${t.returnCount}</div></div>
+        <div class="card kpi good" style="box-shadow:none"><span class="kpi-accent"></span><div class="kpi-label">Итого (приход − возврат)</div><div class="kpi-value" style="font-size:24px">${fmtMoney(t.netSum)}</div><div class="kpi-note">всего чеков: ${t.incomeCount + t.returnCount}${t.otherCount ? ` · прочих: ${t.otherCount}` : ''}</div></div>
+        <div class="card kpi" style="box-shadow:none"><span class="kpi-accent"></span><div class="kpi-label">Строк в отчёте</div><div class="kpi-value" style="font-size:24px">${report.rows.length}</div><div class="kpi-note">разрез: дата × кассир</div></div>
+      </div>
+    </div>
+    <div class="card section-gap">
+      <div class="card-head"><div><h2 class="card-title">Итог по формам оплаты</h2><div class="card-sub">Суммы прихода и возврата прихода за период</div></div></div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Форма оплаты</th><th class="num">Приход</th><th class="num">Возврат прихода</th><th class="num">Итого</th></tr></thead>
+        <tbody>${forms.map(([key, label]) => `<tr><td class="strong">${label}</td><td class="num">${fmtMoney(t.forms[key].income)}</td><td class="num">${fmtMoney(t.forms[key].return)}</td><td class="num strong">${fmtMoney(t.forms[key].income - t.forms[key].return)}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+    <div class="card flush section-gap">
+      <div style="padding:16px 18px 0"><h2 class="card-title">Разрез по датам и кассирам</h2><div class="card-sub">В ячейках форм оплаты: сверху — приход, снизу — возврат прихода</div></div>
+      ${report.rows.length ? `<div class="table-wrap" style="margin-top:10px"><table class="data">
+        <thead><tr><th>Дата</th><th>Кассир</th><th class="num">Приход, чеков</th><th class="num">Приход, сумма</th><th class="num">Возврат, чеков</th><th class="num">Возврат, сумма</th><th class="num">Итого</th>${forms.map(([, label]) => `<th class="num">${label}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${report.rows.map((row) => `<tr>
+            <td class="strong">${fmtDateOnly(row.reportDate)}</td>
+            <td>${esc(row.cashier)}</td>
+            <td class="num">${row.incomeCount}</td>
+            <td class="num strong">${fmtMoney(row.incomeSum)}</td>
+            <td class="num">${row.returnCount}</td>
+            <td class="num">${fmtMoney(row.returnSum)}</td>
+            <td class="num strong">${fmtMoney(row.netSum)}</td>
+            ${forms.map(([key]) => `<td class="num small">${valueCell(row.forms[key])}</td>`).join('')}
+          </tr>`).join('')}
+          <tr class="total-row">
+            <td colspan="2">ИТОГО</td>
+            <td class="num">${t.incomeCount}</td><td class="num">${fmtMoney(t.incomeSum)}</td>
+            <td class="num">${t.returnCount}</td><td class="num">${fmtMoney(t.returnSum)}</td><td class="num">${fmtMoney(t.netSum)}</td>
+            ${forms.map(([key]) => `<td class="num small">${valueCell(t.forms[key])}</td>`).join('')}
+          </tr>
+        </tbody>
+      </table></div>` : `<div class="empty"><strong>За выбранный период чеков нет</strong><span>Если данные ещё не загружались, нажмите «Загрузить данные за период».</span></div>`}
+    </div>
+    <div class="footer-note">Сформировано ${fmtDate(report.generatedAt)} · источник: ОФД Такском · суммы в рублях</div>`;
+}
+
+async function renderAlertsPage() {
+  setHeader('Контроль', 'Предупреждения');
+  content.innerHTML = `<div class="loading">Загрузка предупреждений…</div>`;
+  const data = await api(`/api/alerts?status=${state.alertTab}`);
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><h2 class="card-title">Предупреждения по ККТ</h2><div class="card-sub">Автоматически формируются после каждой синхронизации</div></div>
+        <div class="tabs" style="margin:0;border:0">
+          <button class="tab ${state.alertTab === 'open' ? 'active' : ''}" data-action="alert-tab" data-tab="open">Открытые</button>
+          <button class="tab ${state.alertTab === 'all' ? 'active' : ''}" data-action="alert-tab" data-tab="all">Все</button>
+        </div>
+      </div>
+      ${data.items.length ? `<div class="table-wrap"><table class="data">
+        <thead><tr><th>Важность</th><th>ККТ</th><th>Проблема</th><th>Описание</th><th>Значение</th><th>Открыто</th><th>Статус</th><th></th></tr></thead>
+        <tbody>${data.items.map((a) => `<tr>
+          <td><span class="badge ${a.severity === 'critical' ? 'bad' : 'warn'}">${a.severity === 'critical' ? 'Критично' : 'Внимание'}</span></td>
+          <td><a class="cell-main" href="#/kkt/${a.kktId}" style="color:#1d4ed8">${esc(a.kktName || a.kktRegNumber || 'ККТ')}</a><div class="cell-sub">РНМ ${esc(a.kktRegNumber || '—')}${a.fnNumber ? ` · ФН ${esc(a.fnNumber)}` : ''}</div></td>
+          <td>${esc(alertTypeLabel(a.alertType))}</td>
+          <td>${esc(a.message)}</td>
+          <td class="small">${esc(a.details?.value || '')}</td>
+          <td class="small">${fmtDate(a.openedAt)}${a.lastNotifiedAt ? `<div class="cell-sub">письмо: ${fmtDate(a.lastNotifiedAt)}</div>` : `<div class="cell-sub">письмо не отправлялось</div>`}</td>
+          <td>${a.status === 'open' ? '<span class="badge bad">Открыто</span>' : `<span class="badge good">Закрыто</span><div class="cell-sub">${fmtDate(a.resolvedAt)}</div>`}</td>
+          <td>${a.status === 'open' ? `<button class="btn small" data-action="resolve-alert" data-id="${a.id}">Закрыть</button>` : ''}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>` : `<div class="empty"><strong>Предупреждений нет</strong><span>${state.alertTab === 'open' ? 'Все ККТ в пределах порогов' : 'Журнал пуст'}</span></div>`}
+    </div>`;
+}
+
+async function renderSettingsPage() {
+  setHeader('Система', 'Настройки');
+  content.innerHTML = `<div class="loading">Загрузка настроек…</div>`;
+  const [settings, runs] = await Promise.all([api('/api/settings'), api('/api/sync-runs')]);
+  const t = settings.thresholds;
+  const a = settings.alerts;
+  const s = settings.smtp;
+  content.innerHTML = `
+    <div class="grid two">
+      <div class="grid">
+        <section class="card">
+          <div class="card-head"><div><h2 class="card-title">Пороги предупреждений</h2><div class="card-sub">Проверяются после каждой синхронизации</div></div></div>
+          <form id="settings-form" class="grid">
+            <div class="grid" style="grid-template-columns:1fr 1fr">
+              <div class="field"><label for="set-offline">ККТ не в сети, часов</label><input id="set-offline" type="number" min="1" value="${t.offline_hours}"></div>
+              <div class="field"><label for="set-noreceipt">Нет чеков, часов</label><input id="set-noreceipt" type="number" min="1" value="${t.no_receipt_hours}"></div>
+              <div class="field"><label for="set-cooldown">Повтор письма, часов</label><input id="set-cooldown" type="number" min="0" value="${t.alert_cooldown_hours}"></div>
+              <div class="field"><label for="set-errorlook">Окно ошибок чеков, часов</label><input id="set-errorlook" type="number" min="1" value="${t.error_lookback_hours}"></div>
+            </div>
+            <div class="field"><label for="set-recipients">Получатели предупреждений (через запятую)</label><input id="set-recipients" type="text" value="${esc((a.recipients || []).join(', '))}" placeholder="admin@company.ru, support@company.ru"></div>
+            <div class="toolbar">
+              <label class="check"><input id="set-email-enabled" type="checkbox" ${a.email_enabled ? 'checked' : ''}> Отправлять письма</label>
+              <label class="check"><input id="set-type-offline" type="checkbox" ${a.types.offline ? 'checked' : ''}> Не в сети</label>
+              <label class="check"><input id="set-type-noreceipt" type="checkbox" ${a.types.no_receipts ? 'checked' : ''}> Нет чеков</label>
+              <label class="check"><input id="set-type-error" type="checkbox" ${a.types.error_receipts ? 'checked' : ''}> Ошибки чеков</label>
+            </div>
+            <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:4px">
+              <div class="card-head" style="margin-bottom:10px">
+                <div><h2 class="card-title" style="font-size:14px">Почта (SMTP)</h2><div class="card-sub">Сохраняется в базе и применяется без перезапуска</div></div>
+                <span class="badge ${s.configured ? 'good' : 'warn'}">${s.configured ? 'SMTP настроен' : 'SMTP не настроен'}</span>
+              </div>
+              <div class="grid" style="grid-template-columns:1fr 1fr">
+                <div class="field"><label for="set-smtp-host">SMTP-сервер</label><input id="set-smtp-host" type="text" value="${esc(s.host || '')}" placeholder="smtp.yandex.ru"></div>
+                <div class="field"><label for="set-smtp-port">Порт</label><input id="set-smtp-port" type="number" min="1" max="65535" value="${Number(s.port) || 587}"></div>
+                <div class="field"><label for="set-smtp-user">Логин SMTP</label><input id="set-smtp-user" type="text" value="${esc(s.user || '')}" autocomplete="off"></div>
+                <div class="field"><label for="set-smtp-pass">Пароль SMTP</label><input id="set-smtp-pass" type="password" value="" placeholder="${s.passConfigured ? '•••••••• — оставьте пустым, чтобы не менять' : 'не задан'}" autocomplete="new-password"></div>
+                <div class="field"><label for="set-smtp-from">Отправитель (MAIL_FROM)</label><input id="set-smtp-from" type="text" value="${esc(s.from || '')}" placeholder="Такском-Мониторинг &lt;noreply@example.ru&gt;"></div>
+                <label class="check" style="padding-top:20px"><input id="set-smtp-secure" type="checkbox" ${s.secure ? 'checked' : ''}> SSL/TLS (secure, обычно порт 465)</label>
+                <label class="check" style="padding-top:20px"><input id="set-smtp-require-tls" type="checkbox" ${s.requireTls ? 'checked' : ''}> Требовать STARTTLS (requireTLS, если SSL/TLS выключен)</label>
+              </div>
+            </div>
+            <div><button class="btn primary" type="submit">Сохранить настройки</button></div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><div><h2 class="card-title">Проверка почты</h2><div class="card-sub">Сначала сохраните SMTP-настройки выше, затем отправьте тестовое письмо</div></div></div>
+          <div class="notice ${s.configured ? '' : 'warn'}"><strong>${s.configured ? 'SMTP настроен' : 'SMTP не настроен'}.</strong> ${s.configured ? `Сервер: ${esc(s.host)}:${s.port}, отправитель: ${esc(s.from)}` : 'Письма не будут отправляться, пока не заполните SMTP-сервер, порт и отправителя в форме выше.'}</div>
+          <div class="toolbar section-gap">
+            <div class="field grow"><label for="test-email-to">Получатель теста</label><input id="test-email-to" type="text" placeholder="${esc((a.recipients || []).join(', ') || 'email@example.ru')}"></div>
+            <button class="btn" data-action="test-email">Отправить тестовое письмо</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid">
+        <section class="card">
+          <div class="card-head"><div><h2 class="card-title">Подключение к ОФД Такском</h2></div></div>
+          <table class="data"><tbody>
+            <tr><td>Сервер API</td><td class="right small">${esc(settings.taxcom.baseUrl)}</td></tr>
+            <tr><td>Ключ интеграции</td><td class="right">${settings.taxcom.integrationTokenConfigured ? `<span class="badge good">задан</span><div class="cell-sub mono">${esc(settings.taxcom.integrationTokenMasked)}</div>` : '<span class="badge warn">не задан</span>'}</td></tr>
+            <tr><td>Integrator-ID</td><td class="right">${settings.taxcom.integratorIdConfigured ? '<span class="badge good">задан</span>' : '<span class="badge warn">не задан</span>'}</td></tr>
+            <tr><td>Логин / пароль</td><td class="right">${settings.taxcom.loginConfigured ? '<span class="badge good">заданы</span>' : '<span class="badge neutral">не заданы</span>'}</td></tr>
+            <tr><td>Режим авторизации</td><td class="right small">${esc(settings.taxcom.authHint)}</td></tr>
+            <tr><td>Расписание</td><td class="right small">каждые ${settings.sync.intervalMinutes} мин · начальная глубина ${settings.sync.initialLookbackDays} дн.</td></tr>
+          </tbody></table>
+          <div class="notice section-gap small">Параметры подключения к Такском меняются в <span class="mono">.env</span> с перезапуском приложения. Настройки SMTP, получателей и порогов меняются здесь, в интерфейсе. Для методов мониторинга нужен Session-Token (логин/пароль) либо разрешённая Такском пара Integration-Token + Integrator-ID.</div>
+          <div style="margin-top:12px"><button class="btn small" data-action="test-taxcom">Проверить подключение к API</button></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><div><h2 class="card-title">Журнал синхронизаций</h2></div></div>
+          ${runs.items.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Начало</th><th>Статус</th><th>Итог</th></tr></thead><tbody>${runs.items.slice(0, 8).map((r) => `<tr><td class="small">${fmtDate(r.startedAt)}<div class="cell-sub">${esc(r.trigger)}</div></td><td><span class="badge ${r.status === 'success' ? 'good' : r.status === 'partial' ? 'warn' : r.status === 'running' ? 'info' : 'bad'}">${esc(r.status)}</span></td><td class="small">${r.stats ? `ККТ: ${r.stats.kktSynced || 0}/${r.stats.kktDiscovered || 0}, чеков: ${r.stats.receipts || 0}` : ''}${r.error ? `<div class="cell-sub" style="color:#b91c1c">${esc(r.error).slice(0, 160)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty"><strong>Запусков ещё не было</strong></div>`}
+        </section>
+      </div>
+    </div>`;
+  document.getElementById('settings-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await api('/api/settings', {
+        method: 'PUT',
+        body: {
+          thresholds: {
+            offline_hours: Number(document.getElementById('set-offline').value),
+            no_receipt_hours: Number(document.getElementById('set-noreceipt').value),
+            alert_cooldown_hours: Number(document.getElementById('set-cooldown').value),
+            error_lookback_hours: Number(document.getElementById('set-errorlook').value)
+          },
+          alerts: {
+            email_enabled: document.getElementById('set-email-enabled').checked,
+            recipients: document.getElementById('set-recipients').value.split(/[,;]/).map((s) => s.trim()).filter(Boolean),
+            types: {
+              offline: document.getElementById('set-type-offline').checked,
+              no_receipts: document.getElementById('set-type-noreceipt').checked,
+              error_receipts: document.getElementById('set-type-error').checked
+            }
+          },
+          smtp: {
+            host: document.getElementById('set-smtp-host').value.trim(),
+            port: Number(document.getElementById('set-smtp-port').value || 587),
+            secure: document.getElementById('set-smtp-secure').checked,
+            requireTls: document.getElementById('set-smtp-require-tls').checked,
+            user: document.getElementById('set-smtp-user').value.trim(),
+            pass: document.getElementById('set-smtp-pass').value,
+            from: document.getElementById('set-smtp-from').value.trim()
+          }
+        }
+      });
+      toast('Настройки сохранены');
+      await refreshChrome();
+      await renderSettingsPage();
+    } catch (error) {
+      toast(error.message, true);
+    }
+  });
+}
+
+async function syncAll() {
+  if (state.syncBusy) return;
+  state.syncBusy = true;
+  const btn = document.getElementById('sync-all-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Синхронизация…';
+  }
+  try {
+    const result = await api('/api/sync', { method: 'POST', body: {} });
+    invalidateKktCache();
+    if (result.sync?.skipped) {
+      toast(result.sync.reason || 'Синхронизация уже выполняется');
+    } else if (result.sync?.status === 'success') {
+      toast(`Синхронизация завершена: ККТ ${result.sync.stats.kktSynced}, чеков ${result.sync.stats.receipts}`);
+    } else if (result.sync?.status) {
+      const firstError = result.sync.stats?.errors?.[0] || 'см. журнал синхронизаций';
+      toast(`Синхронизация: ${result.sync.status}. ${firstError}`, true);
+    }
+    if (result.notified?.status === 'sent') toast(`Отправлено писем: ${result.notified.count}`);
+  } catch (error) {
+    toast(`Не удалось синхронизировать: ${error.message}`, true);
+  } finally {
+    state.syncBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Синхронизировать';
+    }
+    await refreshChrome();
+    const { parts } = parseRoute();
+    if (!parts[1] || parts[0] !== 'receipts' || modal.hidden) {
+      if (parts[0] !== 'reports' && parts[0] !== 'settings') await renderRoute();
+      else if (parts[0] === 'settings') await renderSettingsPage();
+    }
+  }
+}
+
+async function syncKkt(id) {
+  toast('Загружаем смены и чеки из ОФД…');
+  try {
+    const period = defaultPeriod(7);
+    const result = await api(`/api/kkt/${id}/sync`, {
+      method: 'POST',
+      body: { from: period.from, to: period.to }
+    });
+    invalidateKktCache();
+    if (result.sync?.skipped) {
+      toast(result.sync.reason || 'Синхронизация уже выполняется');
+    } else {
+      const s = result.sync.stats || {};
+      toast(`ККТ обновлена: смен ${s.shifts || 0}, документов ${s.documents || 0}, чеков ${s.receipts || 0}`);
+    }
+    await refreshChrome();
+    await renderRoute();
+  } catch (error) {
+    toast(`Ошибка синхронизации ККТ: ${error.message}`, true);
+  }
+}
+
+function updateReceiptSelectionUi() {
+  const selected = state.receipts.selected;
+  const count = document.getElementById('selected-receipts-count');
+  if (count) count.textContent = String(selected.size);
+  const sendBtn = document.getElementById('send-receipts-email-btn');
+  if (sendBtn) sendBtn.disabled = selected.size === 0;
+  const clearBtn = document.querySelector('[data-action="clear-receipts-selection"]');
+  if (clearBtn) clearBtn.disabled = selected.size === 0;
+  const all = document.getElementById('receipts-check-all');
+  if (all) {
+    all.checked =
+      state.receipts.pageIds.length > 0 &&
+      state.receipts.pageIds.every((id) => selected.has(Number(id)));
+  }
+  document.querySelectorAll('.receipt-check').forEach((input) => {
+    input.checked = selected.has(Number(input.dataset.receiptId));
+  });
+}
+
+async function sendSelectedReceipts(button) {
+  const ids = [...state.receipts.selected];
+  if (!ids.length) {
+    toast('Выберите хотя бы один чек');
+    return;
+  }
+  const to = document.getElementById('receipts-email-to')?.value.trim() || '';
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = `Отправляем (${ids.length})…`;
+  try {
+    const res = await api('/api/receipts/send-email', { method: 'POST', body: { ids, to } });
+    toast(
+      `Отправлено PDF на email: ${res.sent}${res.failed?.length ? `; не удалось: ${res.failed.length}` : ''} → ${res.recipients.join(', ')}`
+    );
+    if (res.failed?.length) console.warn('Не удалось отправить часть чеков', res.failed);
+  } catch (error) {
+    toast(`Не удалось отправить чеки: ${error.message}`, true);
+  } finally {
+    button.disabled = state.receipts.selected.size === 0;
+    button.textContent = original;
+  }
+}
+
+async function sendModalReceipt(button) {
+  const id = Number(button.dataset.id);
+  const to = document.getElementById('receipt-email-to')?.value.trim() || '';
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Отправляем…';
+  try {
+    const res = await api('/api/receipts/send-email', { method: 'POST', body: { ids: [id], to } });
+    toast(`Чек отправлен: ${res.recipients.join(', ')}`);
+  } catch (error) {
+    toast(`Не удалось отправить чек: ${error.message}`, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = original;
+  }
+}
+
+document.addEventListener('click', async (event) => {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  const action = target.dataset.action;
+  if (action === 'sync-all') {
+    event.preventDefault();
+    await syncAll();
+  } else if (action === 'sync-kkt') {
+    event.preventDefault();
+    const id = target.dataset.id;
+    target.disabled = true;
+    await syncKkt(id);
+  } else if (action === 'open-receipt') {
+    if (event.target.closest('input, button, a, select, textarea, label')) return;
+    const row = target.closest('[data-id]');
+    if (row) await openReceipt(Number(row.dataset.id));
+  } else if (action === 'close-receipt') {
+    closeReceipt();
+  } else if (action === 'reload-receipt') {
+    event.preventDefault();
+    if (!state.modalReceiptId) return;
+    target.disabled = true;
+    target.textContent = 'Загружаем…';
+    try {
+      const data = await api(`/api/receipts/${state.modalReceiptId}/reload`, { method: 'POST', body: {} });
+      renderReceiptModal(data);
+      toast('Данные чека обновлены из ОФД');
+    } catch (error) {
+      toast(error.message, true);
+      target.disabled = false;
+      target.textContent = 'Загрузить из ОФД';
+    }
+  } else if (action === 'print-receipt') {
+    window.print();
+  } else if (action === 'select-all-receipts') {
+    for (const id of state.receipts.pageIds) state.receipts.selected.add(Number(id));
+    updateReceiptSelectionUi();
+  } else if (action === 'clear-receipts-selection') {
+    state.receipts.selected.clear();
+    updateReceiptSelectionUi();
+  } else if (action === 'send-receipts-email') {
+    await sendSelectedReceipts(target);
+  } else if (action === 'send-receipt-email') {
+    await sendModalReceipt(target);
+  } else if (action === 'print-report') {
+    window.print();
+  } else if (action === 'receipts-page') {
+    const dir = Number(target.dataset.dir);
+    state.receipts.offset = Math.max(0, state.receipts.offset + dir * state.receipts.limit);
+    await loadReceipts();
+  } else if (action === 'report-preset') {
+    const days = Number(target.dataset.days);
+    const p = defaultPeriod(days);
+    document.getElementById('rep-from').value = p.from;
+    document.getElementById('rep-to').value = p.to;
+  } else if (action === 'report-load-period') {
+    const kktId = document.getElementById('rep-kkt').value;
+    const from = document.getElementById('rep-from').value;
+    const to = document.getElementById('rep-to').value;
+    if (!kktId) return;
+    target.disabled = true;
+    target.textContent = 'Загружаем…';
+    try {
+      const result = await api(`/api/kkt/${kktId}/sync`, { method: 'POST', body: { from, to } });
+      if (result.sync?.skipped) toast(result.sync.reason || 'Синхронизация уже выполняется');
+      else toast(`Данные за период загружены: чеков ${result.sync.stats?.receipts || 0}`);
+      invalidateKktCache();
+      await refreshChrome();
+      await generateReport();
+    } catch (error) {
+      toast(`Не удалось загрузить период: ${error.message}`, true);
+    } finally {
+      target.disabled = false;
+      target.textContent = 'Загрузить данные за период';
+    }
+  } else if (action === 'resolve-alert') {
+    event.preventDefault();
+    const id = target.dataset.id;
+    target.disabled = true;
+    try {
+      await api(`/api/alerts/${id}/resolve`, { method: 'POST', body: {} });
+      toast('Предупреждение закрыто');
+      await refreshChrome();
+      await renderRoute();
+    } catch (error) {
+      toast(error.message, true);
+      target.disabled = false;
+    }
+  } else if (action === 'alert-tab') {
+    state.alertTab = target.dataset.tab;
+    await renderAlertsPage();
+  } else if (action === 'test-email') {
+    const to = document.getElementById('test-email-to')?.value.trim();
+    target.disabled = true;
+    target.textContent = 'Отправляем…';
+    try {
+      const res = await api('/api/settings/test-email', { method: 'POST', body: to ? { to } : {} });
+      toast(`Тестовое письмо отправлено: ${res.recipients.join(', ')}`);
+    } catch (error) {
+      toast(`Письмо не отправлено: ${error.message}`, true);
+    } finally {
+      target.disabled = false;
+      target.textContent = 'Отправить тестовое письмо';
+    }
+  } else if (action === 'test-taxcom') {
+    target.disabled = true;
+    target.textContent = 'Проверяем…';
+    try {
+      await api('/api/test-taxcom', { method: 'POST', body: {} });
+      toast('Подключение к API Такском работает');
+    } catch (error) {
+      toast(`API Такском: ${error.message}`, true);
+    } finally {
+      target.disabled = false;
+      target.textContent = 'Проверить подключение к API';
+    }
+  }
+});
+
+document.addEventListener('change', (event) => {
+  if (event.target.id === 'receipts-check-all') {
+    if (event.target.checked) {
+      for (const id of state.receipts.pageIds) state.receipts.selected.add(Number(id));
+    } else {
+      for (const id of state.receipts.pageIds) state.receipts.selected.delete(Number(id));
+    }
+    updateReceiptSelectionUi();
+  } else if (event.target.classList.contains('receipt-check')) {
+    const id = Number(event.target.dataset.receiptId);
+    if (event.target.checked) state.receipts.selected.add(id);
+    else state.receipts.selected.delete(id);
+    updateReceiptSelectionUi();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !modal.hidden) closeReceipt();
+});
+
+let initialized = false;
+async function initApp() {
+  if (initialized) return;
+  initialized = true;
+  await refreshChrome();
+  await renderRoute();
+}
+
+window.addEventListener('hashchange', renderRoute);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}

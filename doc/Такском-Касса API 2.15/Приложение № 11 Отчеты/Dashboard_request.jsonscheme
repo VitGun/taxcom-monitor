@@ -1,0 +1,38 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "LastDocDaysCountWarning": {
+      "type": "integer",
+      "title":"Кол-во дней с момента поступления последнего документа от ККТ (предупреждение)"
+    },
+    "LastDocDaysCountError": {
+      "type": "integer",
+      "title":"Кол-во дней с момента поступления последнего документа от ККТ (ошибка)"
+    },
+    "KktExpirationDaysCountWarning": {
+      "type": "integer",
+      "title":"Кол-во дней до истечения тарифа ККТ (предупреждение)"
+    },
+    "KktExpirationDaysCountError": {
+      "type": "integer",
+      "title":"Кол-во дней до истечения тарифа ККТ (ошибка)"
+    },
+    "FnExpirationDaysCountWarning": {
+      "type": "integer",
+      "title":"Кол-во дней до истечения ФН ККТ (предупреждение)"
+    },
+    "FnExpirationDaysCountError": {
+      "type": "integer",
+      "title":"Кол-во дней до истечения ФН ККТ (ошибка)"
+    }
+  },
+  "required": [
+    "LastDocDaysCountWarning",
+    "LastDocDaysCountError",
+    "KktExpirationDaysCountWarning",
+    "KktExpirationDaysCountError",
+    "FnExpirationDaysCountWarning",
+    "FnExpirationDaysCountError"
+  ]
+}

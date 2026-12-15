@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Отправка отчета об изменении параметров регистрации",
+  "description": "Отправка отчета об изменении параметров регистрации",
+  "properties": {
+    "requestTypeName": {
+      "type": "string",
+      "title": "Наименование типа заявления (Регистрация ККТ, Перерегистрация ККТ)"
+    },
+	"requestStatus": {
+      "type": "integer",
+      "title": "Номер статуса заявления после отправки отчета"
+    },
+	"requestStatusName": {
+      "type": "string",
+      "title": "Наименование статуса заявления после отправки отчета"
+    }
+  }
+}

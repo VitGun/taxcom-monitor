@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение base64 xml-документа отчета о регистрации ККТ в ФНС",
+  "description": "Получение base64 xml-документа отчета о регистрации ККТ в ФНС",
+  "properties": {
+    "xmlDocument": {
+      "type": "string",
+      "title": "Отчет о регистрации ККТ в формате base64"
+    }
+  }
+}

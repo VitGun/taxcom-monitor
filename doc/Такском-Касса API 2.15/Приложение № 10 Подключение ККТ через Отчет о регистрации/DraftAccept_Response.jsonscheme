@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Результат обработки отчетов о регистрации/перерегистрации",
+  "description": "Результат обработки отчетов о регистрации/перерегистрации",
+  "properties": {
+    "ReportDate": {
+      "type": "string",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$"
+    },
+    "result": {
+      "type": "string",
+      "title": "Тип отчета",
+      "description": "Accepted - отчета о регистрации/перерегистрации успешно принят. IdDraftNotFound – не принят, черновик отчета о регистрации/перерегистрации с таким ИД не найден. FnFactoryNumberAlreadyExists - не принят, ККТ с таким номером ФН уже существует. KktRegNumberAlreadyExists - не принят, ККТ с таким рег. номером ККТ уже существует. ModelNameIsMissing - не принят, не заполнено обязательное поле: «Модель ККТ». InvalidActivationCode - не принят, не верный код активации. PartnerNotFound - не принят, не найден партнер в списке партнеров вашей организации.",
+      "enum": [ "Accepted", "IdDraftNotFound", "FnFactoryNumberAlreadyExists", "KktRegNumberAlreadyExists", "ModelNameIsMissing", "InvalidActivationCode", "PartnerNotFound" ]
+    },
+	"requestNumber": {
+      "type": "string",
+      "title": "Номер заявки"
+    },
+	"required": [
+	  "result",
+	  "requestNumber"
+	]
+  },
+  "required": [
+    "reportDate"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение base64 xml-документа отчета отчета о закрытии ФН",
+  "description": "Получение base64 xml-документа отчета отчета о закрытии ФН",
+  "properties": {
+    "xmlDocument": {
+      "type": "string",
+      "title": "Отчет о закрытии ФН в формате base64"
+    }
+  }
+}

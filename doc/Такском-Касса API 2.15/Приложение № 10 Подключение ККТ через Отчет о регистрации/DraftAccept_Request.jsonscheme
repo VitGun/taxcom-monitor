@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Подтверждение полученных отчетов о регистрации/перерегистрации",
+  "description": "Данные для подтверждения отчета о регистрации/перерегистрации",
+  "properties": {
+    "draftId": {
+      "type": "integer",
+      "title": "ИД отчета о регистрации/перерегистрации",
+      "minimum": 1
+    },
+    "reportType": {
+      "type": "string",
+      "title": "Тип отчета",
+      "description": "Registration – Отчет о регистрации, ReRegistration – Отчет о перерегистрации",
+      "enum": [ "Registration", "ReRegistration" ]
+    },
+    "kktModelName": {
+      "type": "string",
+      "title": "Модель ККТ. Необязательное поле, если у черновика уже есть Модель ККТ.",
+      "minLength": 0,
+      "maxLength": 255
+    },
+    "cashDeskName": {
+      "type": "string",
+      "title": "Модель ККТ. Необязательное поле.",
+      "minLength": 0,
+      "maxLength": 255
+    },
+    "endFnActivationMonths": {
+      "type": "string",
+      "title": "Срок действия ФН (месяцы)",
+      "description": "Необходимо передать значение '13', '15' или '36'. Необязательное поле. Если не указывать, то будет использоваться значение '13'.",
+      "enum": [ "13", "15", "36" ]
+    },
+    "outletId": {
+      "type": "string",
+      "title": "ID торговой точки",
+      "minLength": 1,
+      "maxLength": 36
+    },
+    "promoCode": {
+      "type": "string",
+      "title": "Код активации.",
+      "description": "Необязательное поле. Если у вас есть карта оплаты ККТ, введите код (под защитным слоем)."
+    },
+    "partnerInn": {
+      "type": "string",
+      "title": "Передать ККТ на обслуживание партнеру ОФД. ИНН.",
+      "description": "Необязательное поле. Укажите ИНН партнера добавленного в друзья, чтобы данная ККТ сразу перешла к нему на обслуживание.",
+      "minLength": 10,
+      "maxLength": 12
+    },
+    "partnerKpp": {
+      "type": "string",
+      "title": "Передать ККТ на обслуживание партнеру ОФД. КПП.",
+      "description": "Необязательное поле. Требуется указать ИНН партнера. Укажите КПП партнера добавленного в друзья, чтобы данная ККТ сразу перешла к нему на обслуживание.",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "licType": {
+      "type": "string",
+      "title": "Тип лицензии",
+      "description": "Необходимо передать значение 'CD_Base' или 'CD_Active_200'. Необязательное поле. Если не указывать, то будет использоваться значение 'CD_Base'. 'CD_Base' - Годовой (1 год). 'CD_Active_200' - 200 активных дней.",
+      "enum": [ "CD_Base", "CD_Active_200" ]
+    }
+  },
+  "required": [
+    "draftId",
+    "kktModelName",
+    "draftType",
+    "endFnActivationMonths",
+    "licType"
+  ]
+}

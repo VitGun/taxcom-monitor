@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение base64 xml-документа отчета об изменении параметров регистрации ККТ",
+  "description": "Получение base64 xml-документа отчета об изменении параметров регистрации ККТ",
+  "properties": {
+    "xmlDocument": {
+      "type": "string",
+      "title": "Отчет об изменении параметров регистрации ККТ в формате base64"
+    }
+  }
+}

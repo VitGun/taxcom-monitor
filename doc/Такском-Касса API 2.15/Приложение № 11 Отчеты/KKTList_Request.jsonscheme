@@ -1,0 +1,103 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "PageNumber": {
+      "type": "integer",
+      "title":"Номер страницы"
+    },
+    "DepartmentId": {
+      "type": "string",
+       "title":"ИД подразделения"
+    },
+    "OutletId": {
+      "type": "string",
+       "title":"ИД торговой точки"
+    },
+    "ShiftOpen": {
+      "type": "boolean",
+       "title":"Смена: открыта"
+    },
+    "ShiftClose": {
+      "type": "boolean",
+       "title":"Смена: закрыта"
+    },
+    "ShiftInvalid": {
+      "type": "boolean",
+       "title":"Смена: открыта более 24 часов"
+    },
+    "FnExpires": {
+      "type": "boolean",
+       "title":"ФН: истекает"
+    },
+    "FnExpired": {
+      "type": "boolean",
+       "title":"ФН: истек"
+    },
+    "FnActive": {
+      "type": "boolean",
+       "title":"ФН: активен"
+    },
+    "KktConnected": {
+      "type": "boolean",
+       "title":"ККТ: подключена"
+    },
+    "KktExpires": {
+      "type": "boolean",
+       "title":"ККТ: заканчивается оплата"
+    },
+    "KktNotPayed": {
+      "type": "boolean",
+       "title":"ККТ: не оплачена"
+    },
+    "More7Days": {
+      "type": "boolean",
+       "title":"Последний документ: более 7 суток"
+    },
+    "More14Days": {
+      "type": "boolean",
+       "title":"Последний документ: более 14 суток"
+    },
+    "Less7Days": {
+      "type": "boolean",
+       "title":"Регистрация в ФНС: не зарегистрирована"
+    },
+    "RegFnsNotRegistered": {
+      "type": "boolean",
+       "title":"Регистрация в ФНС: не завершена"
+    },
+    "RegFnsNotCompleted": {
+      "type": "boolean",
+       "title":"Регистрация в ФНС: не завершена"
+    },
+    "RegFnsRegistered": {
+      "type": "boolean",
+       "title":"Регистрация в ФНС: зарегистрирована"
+    },
+    "IsSelfService": {
+      "type": "boolean",
+       "title":"Признак обслуживания ККТ"
+    }
+  },
+  "required": [
+    "PageNumber",
+    "DepartmentId",
+    "OutletId",
+    "ShiftOpen",
+    "ShiftClose",
+    "ShiftInvalid",
+    "FnExpires",
+    "FnExpired",
+    "FnActive",
+    "KktConnected",
+    "KktExpires",
+    "KktNotPayed",
+    "More7Days",
+    "More14Days",
+    "Less7Days",
+    "RegFnsNotRegistered",
+    "RegFnsNotCompleted",
+    "RegFnsRegistered",
+    "IsSelfService"
+  ]
+}

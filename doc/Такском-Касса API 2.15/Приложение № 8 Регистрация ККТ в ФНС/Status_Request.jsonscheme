@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение статуса заявления",
+  "description": "Получение статуса заявления",
+  "properties": {
+    "requestNumber": {
+      "type": "string",
+      "title": "Идентификатор заявления",
+      "minLength": 1,
+      "maxLength": 50
+    } 
+  }
+}

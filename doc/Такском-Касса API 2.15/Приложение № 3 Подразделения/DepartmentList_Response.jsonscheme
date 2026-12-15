@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Список подразделений ЛК",
+  "description": "Список подразделений личного кабинета",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "title": "Дата формирования ответа",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    },
+    "counts": {
+      "type": "object",
+      "title": "Информация о количестве записей",
+      "description": "Информация о количестве записей",
+      "properties": {
+        "recordCount": {
+          "type": "integer",
+          "title": "Всего записей",
+          "minimum": 0
+        },
+        "recordFilteredCount": {
+          "type": "integer",
+          "title": "Записей с учетом фильтра",
+          "minimum": 0
+        },
+        "recordInResponceCount": {
+          "type": "integer",
+          "title": "Записей в ответе",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "recordCount",
+        "recordFilteredCount",
+        "recordInResponceCount"
+      ]
+    },
+    "records": {
+      "type": "array",
+      "title": "Список подразделений",
+      "items": {
+        "type": "object",
+        "title": "Подразделение",
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "ИД подразделения",
+            "minLength": 1,
+            "maxLength": 36
+          },
+          "name": {
+            "type": "string",
+            "title": "Название подразделения",
+            "minLength": 0,
+            "maxLength": 255
+          },
+          "code": {
+            "type": "string",
+            "title": "Код подразделения",
+            "minLength": 0,
+            "maxLength": 10
+          },
+          "parent": {
+            "type": "object",
+            "title": "Данные родительского подразделения",
+            "description": "Данные родительского подразделения",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "ИД родительского подразделения",
+                "minLength": 1,
+                "maxLength": 36
+              },
+              "name": {
+                "type": "string",
+                "title": "Название родительского подразделения",
+                "minLength": 0,
+                "maxLength": 255
+              },
+              "code": {
+                "type": "string",
+                "title": "Код родительского подразделения",
+                "minLength": 0,
+                "maxLength": 10
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "problemIndicator": {
+            "type": "string",
+            "title": "Признак наличия проблемы",
+            "description": "OK - Нет проблем, Warning - Предупреждение, Problem - Проблема",
+            "enum": [ "OK", "Warning", "Problem" ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "problemIndicator"
+        ]
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "reportDate",
+    "counts",
+    "records"
+  ]
+}

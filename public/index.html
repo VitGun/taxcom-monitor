@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Такском-Мониторинг</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#/">
+        <span class="brand-mark">ТК</span>
+        <span>
+          <strong>Такском</strong>
+          <small>мониторинг ККТ</small>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="#/" data-route="dashboard"><span class="nav-ico">◫</span>Обзор</a>
+        <a href="#/kkt" data-route="kkt"><span class="nav-ico">▣</span>ККТ</a>
+        <a href="#/receipts" data-route="receipts"><span class="nav-ico">≡</span>Чеки</a>
+        <a href="#/reports" data-route="reports"><span class="nav-ico">▥</span>Отчёты</a>
+        <a href="#/alerts" data-route="alerts"><span class="nav-ico">!</span>Предупреждения <span id="nav-alert-count" class="nav-badge" hidden></span></a>
+        <a href="#/settings" data-route="settings"><span class="nav-ico">⚙</span>Настройки</a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="env-chip"><span class="dot"></span>Только локальная сеть</div>
+        <div id="side-last-sync" class="side-meta">Загрузка…</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div id="page-eyebrow" class="eyebrow">Мониторинг</div>
+          <h1 id="page-title">Обзор</h1>
+        </div>
+        <div class="top-actions">
+          <span id="freshness" class="freshness">—</span>
+          <button class="btn primary" data-action="sync-all" id="sync-all-btn">Синхронизировать</button>
+        </div>
+      </header>
+      <div id="content" class="content">
+        <div class="loading">Загрузка данных…</div>
+      </div>
+    </main>
+  </div>
+
+  <div id="receipt-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-action="close-receipt"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+      <div id="receipt-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

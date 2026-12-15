@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение base64 xml-документа для отправки заявления на регистрацию/перерегистрацию ККТ в ФНС",
+  "description": "Получение base64 xml-документа для отправки заявления на регистрацию/перерегистрацию ККТ в ФНС",
+  "properties": {
+    "requestNumber": {
+      "type": "string",
+      "title": "Идентификатор заявления",
+      "minLength": 1,
+      "maxLength": 50
+    },
+	"certThumbprint": {
+      "type": "string",
+      "title": "Отпечаток сертификата, которым планируется подписывать документ при отправке в ФНС"
+    }
+  }
+}

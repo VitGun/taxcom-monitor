@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Отправка отчета об изменении параметров регистрации",
+  "description": "Отправка отчета об изменении параметров регистрации",
+  "properties": {
+    "requestNumber": {
+      "type": "string",
+      "title": "Идентификатор заявления",
+      "minLength": 1,
+      "maxLength": 50
+    },
+	"documentBase64": {
+      "type": "string",
+      "title": "Отчет в формате base64"
+    },
+	"signBase64": {
+      "type": "string",
+      "title": "base64 открепленная подпись отчета в формате base64"
+    }
+  }
+}

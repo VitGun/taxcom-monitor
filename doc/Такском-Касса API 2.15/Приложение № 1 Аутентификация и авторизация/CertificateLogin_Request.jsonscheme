@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Аутентификация и авторизация по сертификату",
+  "description": "Аутентификация и авторизация по сертификату",
+  "properties": {
+    "agreementNumber": {
+      "type": "string",
+      "title": "Номер договора",
+      "description": "Номер договора",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "cert": {
+      "type": "string",
+      "title": "Сертификат ключа ЭП",
+      "description": "Сериализованный (Base64) X.509 сертификат ключа ЭП",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "cert"
+  ]
+}

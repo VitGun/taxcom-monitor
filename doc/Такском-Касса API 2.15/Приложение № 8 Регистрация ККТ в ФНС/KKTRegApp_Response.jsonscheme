@@ -1,0 +1,262 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение РНМ и дополнительных параметров регистрации",
+  "description": "Получение РНМ и дополнительных параметров регистрации",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "title": "Дата формирования ответа",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    },
+    "kktRegNumber": {
+      "type": "string",
+      "title": "Регистрационный номер ККТ",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "kktFactoryNumber": {
+      "type": "string",
+      "title": "Заводской номер ККТ",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "kktModelName": {
+        "type": "string",
+        "title": "Модель ККТ",
+        "minLength": 1,
+        "maxLength": 100
+    },
+    "fnFactoryNumber": {
+      "type": "string",
+      "title": "Номер ФН",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "fnModelName": {
+      "type": "string",
+      "title": "Модель ФН",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "address": {
+      "type": "object",
+      "title": "Адрес места установки ККТ",
+      "properties": {
+        "FIASid": {
+          "type": "string",
+          "title": "Уникальный идентификационный номер по ФИАС",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "index": {
+          "type": "string",
+          "title": "Индекс",
+          "minLength": 6,
+          "maxLength": 6
+        },
+        "regionCode": {
+          "type": "string",
+          "title": "Код Региона",
+          "minLength": 2,
+          "maxLength": 2
+        },
+        "area": {
+          "type": "string",
+          "title": "Район",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "city": {
+          "type": "string",
+          "title": "Город",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "settlement": {
+          "type": "string",
+          "title": "Населенный пункт",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "street": {
+          "type": "string",
+          "title": "Улица",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "house": {
+          "type": "string",
+          "title": "Дом",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "building": {
+          "type": "string",
+          "title": "Корпус",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "flat": {
+          "type": "string",
+          "title": "Квартира (офис)",
+          "minLength": 1,
+          "maxLength": 60
+        }
+      },
+      "required": [
+        "regionCode"
+      ]
+    },
+    "place": {
+      "type": "string",
+      "title": "Наименование места установки ККТ",
+      "minLength": 0,
+      "maxLength": 254
+    },
+    "owner": {
+      "type": "object",
+      "title": "Пользователь ККТ",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Наименование пользователя ККТ",
+          "minLength": 1,
+          "maxLength": 450
+        },
+        "inn": {
+          "type": "string",
+          "title": "ИНН пользователя ККТ",
+          "minLength": 10,
+          "maxLength": 12
+        }
+      },
+      "required": [
+        "name",
+        "inn"
+      ]
+    },
+    "ofd": {
+      "type": "object",
+      "title": "Оператор ОФД",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Наименование ОФД",
+          "minLength": 1,
+          "maxLength": 450
+        },
+        "inn": {
+          "type": "string",
+          "title": "ИНН ОФД",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "taxcomReceiptUrl": {
+          "type": "string",
+          "title": "Адрес сервиса Такском Чек",
+          "enum": [ "https://receipt.taxcom.ru/" ],
+          "format": "uri"
+        }
+      },
+      "required": [
+        "name",
+        "inn"
+      ]
+    },
+    "host": {
+      "type": "object",
+      "title": "Хост",
+      "properties": {
+        "host": {
+          "type": "string",
+          "title": "Хост"
+        },
+        "port": {
+          "type": "string",
+          "title": "Порт",
+          "minLength": 0,
+          "maxLength": 6
+        }
+      },
+      "required": [
+        "host",
+        "port"
+      ]
+    },
+    "attributes": {
+      "type": "object",
+      "title": "Признаки кассы",
+      "properties": {
+        "isLottery": {
+          "type": "boolean",
+          "title": "Признак проведения лотереи"
+        },
+        "isGambling": {
+          "type": "boolean",
+          "title": "Признак проведения азартных игр"
+        },
+        "isBankAgent": {
+          "type": "boolean",
+          "title": "Признак банковского платежного агента (субагента)"
+        },
+        "isPaymentAgent": {
+          "type": "boolean",
+          "title": "Признак платежного агента (субагента)"
+        },
+        "isAutomatic": {
+          "type": "boolean",
+          "title": "Признак автоматического режима"
+        },
+        "machineNumber": {
+          "type": "string",
+          "title": "Номер автомата",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "isForInternet": {
+          "type": "boolean",
+          "title": "Признак использования в Интернете"
+        },
+        "isForDelivery": {
+          "type": "boolean",
+          "title": "Признак развозной торговли"
+        },
+        "isASBSO": {
+          "type": "boolean",
+          "title": "Признак АС БСО"
+        },
+        "isForExcisable": {
+          "type": "boolean",
+          "title": "Продажа подакцизных товаров"
+        }
+      },
+      "required": [
+        "isLottery",
+        "isGambling",
+        "isBankAgent",
+        "isPaymentAgent",
+        "isAutomatic",
+        "machineNumber",
+        "isForInternet",
+        "isForDelivery",
+        "isASBSO",
+        "isForExcisable"
+      ]
+    }
+  },
+  "required": [
+    "reportDate",
+    "fnFactoryNumber",
+    "fnModelName",
+    "kktRegNumber",
+    "kktFactoryNumber",
+    "kktModelName",
+    "address",
+    "owner",
+    "ofd",
+    "host",
+    "attributes"
+  ]
+}

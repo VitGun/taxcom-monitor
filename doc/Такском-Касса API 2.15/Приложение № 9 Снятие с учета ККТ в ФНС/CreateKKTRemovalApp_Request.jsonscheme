@@ -1,0 +1,75 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Создание черновика заявления на снятие с учета ККТ в ФНС",
+  "description": "Создание черновика заявления на снятие с учета ККТ в ФНС",
+  "properties": {
+    "kktRegNumber": {
+      "type": "string",
+      "title": "Регистрационный номер ККТ",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "kktFactoryNumber": {
+      "type": "string",
+      "title": "Заводской номер ККТ",
+      "description": "Заводской номер ККТ",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "kktModelName": {
+      "type": "string",
+      "title": "Модель ККТ",
+      "description": "Модель ККТ",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "isTheft": {
+      "type": "boolean",
+      "title": "Признак хищения контрольно-кассовой техники"
+    },
+    "isLoss": {
+      "type": "boolean",
+      "title": "Признак потери контрольно-кассовой техники"
+    },
+    "fnFactoryNumber": {
+      "type": "string",
+      "title": "Заводской номер ФН",
+      "description": "Заводской номер ФН",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "fnClosureReport": {
+      "type": "object",
+      "title": "Отчет о закрытии фискального накопителя",
+      "properties": {
+        "fpdDate": {
+          "type": "string",
+          "title": "Дата и время получения фискального признака в формате: 2017-03-20T10:47:00",
+          "format": "date-time"
+        },
+        "fdNumber": {
+          "type": "integer",
+          "title": "Номер ФД"
+        },
+        "fpd": {
+          "type": "string",
+          "title": "Фискальный признак документа",
+          "minLength": 1,
+          "maxLength": 10
+        }
+      },
+      "required": [
+        "fpdDate",
+        "fdNumber",
+        "fpd"
+      ]
+    }
+  },
+  "required": [
+    "kktFactoryNumber",
+    "kktModelName",
+    "isTheft",
+    "isLoss"
+  ]
+}

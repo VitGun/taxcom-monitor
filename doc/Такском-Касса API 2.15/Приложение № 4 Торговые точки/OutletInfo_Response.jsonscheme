@@ -1,0 +1,169 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Сводные данные по торговой точке",
+  "description": "Сводные данные по торговой точке",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "title": "Дата формирования ответа",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    },
+    "outlet": {
+      "type": "object",
+      "title": "Данные торговой точки",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "ИД торговой точки",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "name": {
+          "type": "string",
+          "title": "Название торговой точки",
+          "maxLength": 255
+        },
+        "code": {
+          "type": "string",
+          "title": "Код торговой точки",
+          "maxLength": 10
+        },
+        "address": {
+          "type": "string",
+          "title": "Адрес торговой точки"
+        },
+        "department": {
+          "type": "object",
+          "title": "Данные подразделения",
+          "properties": {
+            "id": {
+              "type": "string",
+              "title": "ИД подразделения",
+              "minLength": 1,
+              "maxLength": 36
+            },
+            "name": {
+              "type": "string",
+              "title": "Название подразделения",
+              "maxLength": 255
+            },
+            "code": {
+              "type": "string",
+              "title": "Код подразделения",
+              "maxLength": 10
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ]
+        },
+        "contact": {
+          "type": "object",
+          "title": "Контактное лицо",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "ФИО контактного лица",
+              "maxLength": 255
+            },
+            "phone": {
+              "type": "string",
+              "title": "Телефон контактного лица",
+              "maxLength": 50
+            },
+            "email": {
+              "type": "string",
+              "title": "Электронная почта контактного лица",
+              "format": "email",
+              "minLength": 5,
+              "maxLength": 255
+            }
+          }
+        },
+        "cashdeskCount": {
+          "type": "integer",
+          "title": "Кол-во ККТ",
+          "minimum": 0
+        },
+        "cashdeskStateSummary": {
+          "type": "object",
+          "title": "Данные о наличии проблем с ККТ",
+          "properties": {
+            "kktProblemCount": {
+              "type": "integer",
+              "title": "Кол-во ККТ с проблемой (состояние ККТ)",
+              "minimum": 0
+            },
+            "kktWarningCount": {
+              "type": "integer",
+              "title": "Кол-во ККТ с предупреждением (состояние ККТ)",
+              "minimum": 0
+            },
+            "documentProblemCount": {
+              "type": "integer",
+              "title": "Кол-во ККТ с проблемой (последний документ)",
+              "minimum": 0
+            },
+            "documentWarningCount": {
+              "type": "integer",
+              "title": "Кол-во ККТ с предупреждением (последний документ)",
+              "minimum": 0
+            },
+            "fnProblemCount": {
+              "type": "integer",
+              "title": "Кол-во ККТ с проблемой (состояние ФН)",
+              "minimum": 0
+            },
+            "fnWarningCount": {
+              "type": "integer",
+              "title": "Кол-во ККТ с предупреждением (состояние ФН)",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kktProblemCount",
+            "kktWarningCount",
+            "documentProblemCount",
+            "documentWarningCount",
+            "fnProblemCount",
+            "fnWarningCount"
+          ]
+        },
+        "shiftStateSummary": {
+          "type": "object",
+          "title": "Данные по сменам",
+          "properties": {
+            "openedCount": {
+              "type": "integer",
+              "title": "Кол-во открытых смен",
+              "minimum": 0
+            },
+            "closedCount": {
+              "type": "integer",
+              "title": "Кол-во закрытых смен",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "openedCount",
+            "closedCount"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "cashdeskCount",
+        "cashdeskStateSummary",
+        "shiftStateSummary"
+      ]
+    }
+  },
+  "required": [
+    "reportDate",
+    "outlet"
+  ]
+}

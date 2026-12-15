@@ -1,0 +1,152 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "verfd": {
+      "type": "integer",
+      "title": "номер версии ФФД"
+    },
+    "t1190": {
+      "type": "integer",
+      "title"Версия ФФД ФН"
+    },
+    "snfn": {
+      "type": "string",
+      "title":Номер ФН"
+    },
+    "kktno": {
+      "type": "string",
+       "title":"регистрационный номер ККТ"
+    },
+    "iur": {
+      "type": "string",
+       "title":"ИНН пользователя"
+    },
+    "fdno": {
+      "type": "integer",
+       "title":"номер ФД"
+    },
+    "dt": {
+      "type": "string",
+       "title":"дата, время"
+    },
+    "fpd": {
+      "type": "string",
+       "title":"ФПД"
+    },
+    "iofd": {
+      "type": "string",
+       "title":"ИНН ОФД"
+    },
+    "systax": {
+      "type": "integer",
+       "title":"системы налогообложения",
+       "description": "OSN - ОСН, USNIncome - УСН доход, USNIncomeExpenditure - УСН доход-расход, ENVD - ЕНВД, ESN - ЕСН, Patent - Патент",
+            "enum": [ "OSN", "USNIncome", "USNIncomeExpenditure", "ENVD", "ESN", "Patent" ]
+    },
+    "aten": {
+      "type": "integer",
+       "title":"признак шифрования"
+    },
+    "om": {
+      "type": "integer",
+       "title":"признак автономного режима"
+    },
+    "am": {
+      "type": "integer",
+       "title":"признак автоматического режима"
+    },
+    "t1290": {
+      "type": "integer",
+       "title":"признаки условий применения ККТ"
+    },
+    "t1213": {
+      "type": "integer",
+       "title":"ресурс ключей ФП"
+    },
+    "cshr": {
+      "type": "string",
+       "title":"кассир"
+    },
+    "ofd": {
+      "type": "string",
+       "title":"наименование ОФД"
+    },
+    "usr": {
+      "type": "string",
+       "title":"наименование пользователя"
+    },
+    "adp": {
+      "type": "string",
+       "title":"адрес расчетов"
+    },
+    "adsnd": {
+      "type": "string",
+       "title":"адрес электронной почты отправителя чека"
+    },
+    "t1187": {
+      "type": "string",
+       "title":"место расчетов"
+    },
+    "ults": {
+      "type": "string",
+       "title":"адрес сайта ФНС"
+    },
+    "snkkt": {
+      "type": "string",
+       "title":"заводской номер ККТ"
+    },
+    "t1189": {
+      "type": "integer",
+       "title":"версия ФФД ККТ"
+    },
+    "t1188": {
+      "type": "string",
+       "title":"версия ККТ"
+    },
+    "t1205": {
+      "type": "array",
+       "title":"коды причин изменения сведений о ККТ"
+      "items": [
+        {
+          "type": "integer"
+        }
+      ]
+    },
+    "docType": {
+      "type": "integer",
+       "title":"",
+       "description": "2 – отчет об открытии смены, 21 – отчет о текущем состоянии расчетов, 3 – кассовый чек, 31 – кассовый чек коррекции, 4 – бланк строгой отчетности, 41 – бланк строгой отчетности коррекции, 5 – отчет о закрытии смены",
+       "enum": [ "2", "21", "3", "31", "4", "41", "5" ]
+    }
+  },
+  "required": [
+    "verfd",
+    "t1190",
+    "snfn",
+    "kktno",
+    "iur",
+    "fdno",
+    "dt",
+    "fpd",
+    "iofd",
+    "systax",
+    "aten",
+    "om",
+    "am",
+    "t1290",
+    "t1213",
+    "cshr",
+    "ofd",
+    "usr",
+    "adp",
+    "adsnd",
+    "t1187",
+    "ults",
+    "snkkt",
+    "t1189",
+    "t1188",
+    "t1205",
+    "docType"
+  ]
+}

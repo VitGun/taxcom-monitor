@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Аутентификация и авторизация по логину и паролю",
+  "description": "Аутентификация и авторизация по логину и паролю",
+  "properties": {
+    "agreementNumber": {
+      "type": "string",
+      "title": "Номер договора",
+      "description": "Номер договора",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "login": {
+      "type": "string",
+      "title": "Логин",
+      "description": "Электронная почта сотрудника"
+    },
+    "password": {
+      "type": "string",
+      "title": "Пароль",
+      "description": "Пароль сотрудника"
+    }
+  },
+  "required": [
+    "login",
+    "password"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Отправка заявления на регистрацию/перерегистрацию в ФНС",
+  "description": "Отправка заявления на регистрацию/перерегистрацию в ФНС",
+  "properties": {
+    "requestNumber": {
+      "type": "string",
+      "title": "Идентификатор заявления",
+      "minLength": 1,
+      "maxLength": 50
+    },
+	"documentBase64": {
+      "type": "string",
+      "title": "Заявление в формате base64"
+    },
+	"signBase64": {
+      "type": "string",
+      "title": "base64 открепленная подпись заявления в формате base64"
+    }
+  }
+}

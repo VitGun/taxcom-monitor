@@ -1,0 +1,16 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Ссылка на документ",
+  "description": "Ссылка на документ",
+  "properties": {
+    "taxcomReceiptUrl": {
+      "type": "string",
+      "description": "Ссылка на документ в сервисе Такском Чек",
+      "format": "uri"
+    }
+  },
+  "required": [
+    "taxcomReceiptUrl"
+  ]
+}

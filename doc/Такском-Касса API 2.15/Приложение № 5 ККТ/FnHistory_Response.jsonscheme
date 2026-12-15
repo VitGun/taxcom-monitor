@@ -1,0 +1,71 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Список ФН по ККТ",
+  "description": "Список ФН по ККТ",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    },
+    "counts": {
+      "type": "object",
+      "title": "Информация о количестве записей",
+      "description": "Информация о количестве записей",
+      "properties": {
+        "recordCount": {
+          "type": "integer",
+          "title": "Всего записей",
+          "minimum": 0
+        },
+        "recordFilteredCount": {
+          "type": "integer",
+          "title": "Записей с учетом фильтра",
+          "minimum": 0
+        },
+        "recordInResponceCount": {
+          "type": "integer",
+          "title": "Записей в ответе",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "recordCount",
+        "recordFilteredCount",
+        "recordInResponceCount"
+      ]
+    },
+    "records": {
+      "type": "array",
+      "title": "Список ФН",
+      "items": {
+        "type": "object",
+        "title": "Список ФН",
+        "properties": {
+          "fn": {
+            "type": "string",
+            "title": "Номер ФН"
+          },
+          "statusfn": {
+            "type": "string",
+            "title": "Состояние ФН",
+            "description": "Active - Активен, NotActive - Не активен",
+            "enum": [
+              "Active",
+              "NotActive"
+            ]
+          }
+        },
+        "required": [
+          "fn",
+          "statusfn"
+        ]
+      }
+    }
+  },
+  "required": [
+    "reportDate",
+    "counts"
+  ]
+}

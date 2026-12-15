@@ -1,0 +1,23 @@
+{
+  "name": "taxcom-monitoring",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Локальное веб-приложение мониторинга ККТ через ОФД Такском",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node src/migrate.js",
+    "seed:demo": "node scripts/seed-demo.js",
+    "test": "node test/smoke.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "nodemailer": "^7.0.3",
+    "pdfkit": "^0.21.0",
+    "pg": "^8.16.3",
+    "qrcode": "^1.5.4"
+  }
+}

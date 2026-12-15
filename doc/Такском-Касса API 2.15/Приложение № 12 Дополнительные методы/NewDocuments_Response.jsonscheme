@@ -1,0 +1,99 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Данные документа",
+  "description": "Данные документа",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "title": "Дата формирования ответа",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    },
+    "recordInResponceCount": {
+      "type": "integer",
+      "title": "Записей в ответе",
+      "minimum": 0
+    },
+    "moreRecordsIndicator": {
+      "type": "string",
+      "title": "Признак наличия более поздних документов",
+      "description": "0 - в ответе переданы последние документы; 1 - доступны более поздние документы",
+      "enum": [ "0", "1" ]
+    },
+    "lastDocumentID": {
+      "type": "integer",
+      "title": "ИД последнего документа в ответе",
+      "minimum": 0
+    },
+    "records": {
+      "type": "array",
+      "title": "Документы",
+      "items": {
+        "documentID": {
+          "type": "integer",
+          "title": "ИД документа",
+          "minimum": 0
+        },
+        "documentType": {
+          "type": "string",
+          "title": "Тип документа",
+          "description": "2 – отчет об открытии смены, 21 – отчет о текущем состоянии расчетов, 3 – кассовый чек, 31 – кассовый чек коррекции, 4 – бланк строгой отчетности, 41 – бланк строгой отчетности коррекции, 5 – отчет о закрытии смены",
+          "enum": [ "2", "21", "3", "31", "4", "41", "5" ]
+        },
+        "document": {
+          "$ref": "#/definitions/documentValues"
+        }
+      }
+    },
+    "definitions": {
+      "documentValues": {
+        "type": "object",
+        "title": "Документ",
+        "patternProperties": {
+          "^\\d+$": {
+            "$ref": "#/definitions/documentValue"
+          }
+        },
+        "additionalProperties": false
+      },
+      "documentValue": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/definitions/documentValues"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/documentValues"
+            }
+          }
+        ]
+      }
+    },
+    "required": [
+      "reportDate",
+      "recordInResponceCount",
+      "moreRecordsIndicator",
+      "records"
+    ]
+  }
+}

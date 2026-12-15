@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Список смен за период по ККТ",
+  "description": "Список смен за период по ККТ",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "title": "Дата формирования ответа",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    },
+    "counts": {
+      "type": "object",
+      "title": "Информация о количестве записей",
+      "description": "Информация о количестве записей",
+      "properties": {
+        "recordCount": {
+          "type": "integer",
+          "title": "Всего записей",
+          "minimum": 0
+        },
+        "recordFilteredCount": {
+          "type": "integer",
+          "title": "Записей с учетом фильтра",
+          "minimum": 0
+        },
+        "recordInResponceCount": {
+          "type": "integer",
+          "title": "Записей в ответе",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "recordCount",
+        "recordFilteredCount",
+        "recordInResponceCount"
+      ]
+    },
+    "records": {
+      "type": "array",
+      "title": "Смены",
+      "items": {
+        "type": "object",
+        "title": "Смена",
+        "properties": {
+          "fnFactoryNumber": {
+            "type": "string",
+            "title": "Номер ФН",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "shiftNumber": {
+            "type": "integer",
+            "title": "Номер смены",
+            "minimum": 0
+          },
+          "openDateTime": {
+            "type": "string",
+            "title": "Дата открытия",
+            "description": "Дата открытия в формате: 2017-03-20T10:47:00",
+            "format": "date-time"
+          },
+          "closeDateTime": {
+            "type": "string",
+            "title": "Дата закрытия",
+            "description": "Дата закрытия в формате: 2017-03-20T10:47:00",
+            "format": "date-time"
+          },
+          "receiptCount": {
+            "type": "integer",
+            "title": "Кол-во чеков за смену",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "fnFactoryNumber",
+          "shiftNumber",
+          "openDateTime",
+          "receiptCount"
+        ]
+      }
+    }
+  },
+  "required": [
+    "reportDate",
+    "counts"
+  ]
+}

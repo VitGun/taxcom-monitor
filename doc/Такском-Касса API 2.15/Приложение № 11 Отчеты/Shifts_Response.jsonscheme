@@ -1,0 +1,965 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "GroupBy": {
+      "type": "string",
+      "title": "Признак группировки",
+      "description":"none – без группировки, outlet – группировка по торговой точке, dep – группировка по подразделению
+"
+    },
+    "Created": {
+      "type": "string",
+      "title": "Дата ответа"
+    },
+    "Shifts": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "DateOpened": {
+              "type": "string",
+              "title": "Дата открытия смены"
+            },
+            "DateClosed": {
+              "type": "string",
+              "title": "Дата закрытия смены"
+            },
+            "Shift": {
+              "type": "integer",
+              "title": "Номер смены"
+            },
+            "Cashier": {
+              "type": "string",
+              "title": "Кассир"
+            },
+            "KktName": {
+              "type": "string",
+              "title": "Название ККТ"
+            },
+            "KktFactoryNumber": {
+              "type": "string",
+              "title": "Заводской номер ККТ"
+            },
+            "KktRegNumber": {
+              "type": "string",
+              "title": "РНМ ККТ"
+            },
+            "FnFactoryNumber": {
+              "type": "string",
+              "title": "ФН ККТ"
+            },
+            "DepartamentName": {
+              "type": "string",
+              "title": "Название подразделения"
+            },
+            "DepartamnetCode": {
+              "type": "string",
+              "title": "Код подразделения"
+            },
+            "OutletName": {
+              "type": "string",
+              "title": "Название торговой точки"
+            },
+            "OutletCode": {
+              "type": "string",
+              "title": "Код торговой точки"
+            },
+            "RevenueCash": {
+              "type": "integer",
+              "title": "Выручка наличными (руб.)"
+            },
+            "RevenueCashless": {
+              "type": "integer",
+              "title": "Выручка безналичными (руб.)"
+            },
+            "Revenue": {
+              "type": "integer",
+              "title": "Выручка (руб.)"
+            },
+            "IncomeCash": {
+              "type": "integer",
+              "title": "Приход наличными (руб.)"
+            },
+            "IncomeCard": {
+              "type": "integer",
+              "title": "Приход безналичными (руб.)"
+            },
+            "IncomePrepayment": {
+              "type": "integer",
+              "title": "Приход аванс (руб.)"
+            },
+            "IncomeCredit": {
+              "type": "integer",
+              "title": "Приход в кредит (руб.)"
+            },
+            "IncomeExchange": {
+              "type": "integer",
+              "title": "Приход в обмен (руб.)"
+            },
+            "IncomeTotal": {
+              "type": "integer",
+              "title": "Приход итог (руб.)"
+            },
+            "NdsFreeSum": {
+              "type": "integer",
+              "title": "Сумма без НДС (руб.)
+            },
+            "Nds0Sum": {
+              "type": "integer",
+              "title": "НДС 0% (руб.)"
+            },
+            "Nds10Sum": {
+              "type": "integer",
+              "title": "НДС 10% (руб.)"
+            },
+            "Nds18Sum": {
+              "type": "integer",
+              "title": "НДС 18% (руб.)"
+            },
+            "Nds20Sum": {
+              "type": "integer",
+              "title": "НДС 20% (руб.)"
+            },
+            "Nds10RatedSum": {
+              "type": "integer",
+              "title": "НДС 10/110  (руб.)"
+            },
+            "Nds18RatedSum": {
+              "type": "integer",
+              "title": "НДС 18/118  (руб.)"
+            },
+            "Nds20RatedSum": {
+              "type": "integer",
+              "title": "НДС 20/120  (руб.)"
+            },
+            "DocumentsCount": {
+              "type": "integer",
+              "title": "Количество документов"
+            },
+            "AverageDocumentSum": {
+              "type": "integer",
+              "title": "Средний чек (руб.)"
+            },
+            "IncomeReturnCash": {
+              "type": "integer",
+              "title": "Возврат прихода наличными (руб.)"
+            },
+            "IncomeReturnCard": {
+              "type": "integer",
+              "title": "Возврат прихода безналичными (руб.)"
+            },
+            "IncomeReturnPrepayment": {
+              "type": "integer",
+              "title": "Возврат прихода аванс (руб.)"
+            },
+            "IncomeReturnCredit": {
+              "type": "integer",
+              "title": "Возврат прихода в кредит (руб.)"
+            },
+            "IncomeReturnExchange": {
+              "type": "integer",
+              "title": "Возврат прихода в обмен (руб.)"
+            },
+            "IncomeReturnTotal": {
+              "type": "integer",
+              "title": "Возврат прихода итог (руб.)"
+            },
+            "ExpenditureCash": {
+              "type": "integer",
+              "title": ""
+            },
+            "ExpenditureCard": {
+              "type": "integer",
+              "title": "Расход наличными (руб.)"
+            },
+            "ExpenditurePrepayment": {
+              "type": "integer",
+              "title": "Расход аванс (руб.)"
+            },
+            "ExpenditureCredit": {
+              "type": "integer",
+              "title": "Расход в кредит (руб.)"
+            },
+            "ExpenditureExchange": {
+              "type": "integer",
+              "title": "Расход в обмен (руб.)"
+            },
+            "ExpenditureTotal": {
+              "type": "integer",
+              "title": "Расход итого (руб.)"
+            },
+            "ExpenditureReturnTotal": {
+              "type": "integer",
+              "title": "Возврат расхода итог (руб.)"
+            },
+            "ExpenditureReturnPrepayment": {
+              "type": "integer",
+              "title": "Расход аванс (руб.)"
+            },
+            "ExpenditureReturnCash": {
+              "type": "integer",
+              "title": "Расход наличными (руб.)"
+            },
+            "ExpenditureReturnCard": {
+              "type": "integer",
+              "title": "Расход безналичными (руб.)"
+            },
+            "ExpenditureReturnCredit": {
+              "type": "integer",
+              "title": "Расход в кредит (руб.)"
+            },
+            "ExpenditureReturnExchange": {
+              "type": "integer",
+              "title": "Расход в обмен (руб.)"
+            },
+            "IncomeCorrectionCash": {
+              "type": "integer",
+              "title": "Коррекция прихода наличными"
+            },
+            "IncomeCorrectionCard": {
+              "type": "integer",
+              "title": "Коррекция прихода безналичными (руб.)"
+            },
+            "IncomeCorrectionPrepayment": {
+              "type": "integer",
+              "title": "Коррекция прихода аванс (руб.)"
+            },
+            "IncomeCorrectionCredit": {
+              "type": "integer",
+              "title": "Коррекция прихода в кредит (руб.)"
+            },
+            "IncomeCorrectionExchange": {
+              "type": "integer",
+              "title": "Коррекция прихода в обмен (руб.)"
+            },
+            "IncomeCorrectionTotal": {
+              "type": "integer",
+              "title": "Коррекция прихода итог (руб.)"
+            },
+            "ExpenditureCorrectionCash": {
+              "type": "integer",
+              "title": "Коррекция расхода наличными (руб.)"
+            },
+            "ExpenditureCorrectionCard": {
+              "type": "integer",
+              "title": "Коррекция расхода безналичными (руб.)"
+            },
+            "ExpenditureCorrectionPrepayment": {
+              "type": "integer",
+              "title": "Коррекция расхода аванс (руб.)"
+            },
+            "ExpenditureCorrectionCredit": {
+              "type": "integer",
+              "title": "Коррекция расхода в кредит (руб.)"
+            },
+            "ExpenditureCorrectionExchange": {
+              "type": "integer",
+              "title": "оррекция расхода в обмен (руб.)"
+            },
+            "ExpenditureCorrectionTotal": {
+              "type": "integer",
+              "title": "Коррекция расхода итог (руб.)"
+            }
+          },
+          "required": [
+            "DateOpened",
+            "DateClosed",
+            "Shift",
+            "Cashier",
+            "KktName",
+            "KktFactoryNumber",
+            "KktRegNumber",
+            "FnFactoryNumber",
+            "DepartamentName",
+            "DepartamnetCode",
+            "OutletName",
+            "OutletCode",
+            "RevenueCash",
+            "RevenueCashless",
+            "Revenue",
+            "IncomeCash",
+            "IncomeCard",
+            "IncomePrepayment",
+            "IncomeCredit",
+            "IncomeExchange",
+            "IncomeTotal",
+            "NdsFreeSum",
+            "Nds0Sum",
+            "Nds10Sum",
+            "Nds18Sum",
+            "Nds20Sum",
+            "Nds10RatedSum",
+            "Nds18RatedSum",
+            "Nds20RatedSum",
+            "DocumentsCount",
+            "AverageDocumentSum",
+            "IncomeReturnCash",
+            "IncomeReturnCard",
+            "IncomeReturnPrepayment",
+            "IncomeReturnCredit",
+            "IncomeReturnExchange",
+            "IncomeReturnTotal",
+            "ExpenditureCash",
+            "ExpenditureCard",
+            "ExpenditurePrepayment",
+            "ExpenditureCredit",
+            "ExpenditureExchange",
+            "ExpenditureTotal",
+            "ExpenditureReturnTotal",
+            "ExpenditureReturnPrepayment",
+            "ExpenditureReturnCash",
+            "ExpenditureReturnCard",
+            "ExpenditureReturnCredit",
+            "ExpenditureReturnExchange",
+            "IncomeCorrectionCash",
+            "IncomeCorrectionCard",
+            "IncomeCorrectionPrepayment",
+            "IncomeCorrectionCredit",
+            "IncomeCorrectionExchange",
+            "IncomeCorrectionTotal",
+            "ExpenditureCorrectionCash",
+            "ExpenditureCorrectionCard",
+            "ExpenditureCorrectionPrepayment",
+            "ExpenditureCorrectionCredit",
+            "ExpenditureCorrectionExchange",
+            "ExpenditureCorrectionTotal"
+          ]
+        }
+      ]
+    },
+    "OutletShifts": {
+      "type": "array",
+      "title": ""
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "DateOpened": {
+              "type": "string",
+              "title": "Дата открытия смены"
+            },
+            "DateClosed": {
+              "type": "string",
+              "title": "Дата закрытия смены"
+            },
+            "Shift": {
+              "type": "integer",
+              "title": "Номер смены"
+            },
+            "Cashier": {
+              "type": "string",
+              "title": "Кассир"
+            },
+            "KktName": {
+              "type": "string",
+              "title": "Название ККТ"
+            },
+            "KktFactoryNumber": {
+              "type": "string",
+              "title": "Заводской номер ККТ"
+            },
+            "KktRegNumber": {
+              "type": "string",
+              "title": "РНМ ККТ"
+            },
+            "FnFactoryNumber": {
+              "type": "string",
+              "title": "ФН ККТ"
+            },
+            "DepartamentName": {
+              "type": "string",
+              "title": "Название подразделения"
+            },
+            "DepartamnetCode": {
+              "type": "string",
+              "title": "Код подразделения"
+            },
+            "OutletName": {
+              "type": "string",
+              "title": "Название торговой точки"
+            },
+            "OutletCode": {
+              "type": "string",
+              "title": "Код торговой точки"
+            },
+            "RevenueCash": {
+              "type": "integer",
+              "title": "Выручка наличными (руб.)"
+            },
+            "RevenueCashless": {
+              "type": "integer",
+              "title": "Выручка безналичными (руб.)"
+            },
+            "Revenue": {
+              "type": "integer",
+              "title": "Выручка (руб.)"
+            },
+            "IncomeCash": {
+              "type": "integer",
+              "title": "Приход наличными (руб.)"
+            },
+            "IncomeCard": {
+              "type": "integer",
+              "title": "Приход безналичными (руб.)"
+            },
+            "IncomePrepayment": {
+              "type": "integer",
+              "title": "Приход аванс (руб.)"
+            },
+            "IncomeCredit": {
+              "type": "integer",
+              "title": "Приход в кредит (руб.)"
+            },
+            "IncomeExchange": {
+              "type": "integer",
+              "title": "Приход в обмен (руб.)"
+            },
+            "IncomeTotal": {
+              "type": "integer",
+              "title": "Приход итог (руб.)"
+            },
+            "NdsFreeSum": {
+              "type": "integer",
+              "title": "Сумма без НДС (руб.)
+            },
+            "Nds0Sum": {
+              "type": "integer",
+              "title": "НДС 0% (руб.)"
+            },
+            "Nds10Sum": {
+              "type": "integer",
+              "title": "НДС 10% (руб.)"
+            },
+            "Nds18Sum": {
+              "type": "integer",
+              "title": "НДС 18% (руб.)"
+            },
+            "Nds20Sum": {
+              "type": "integer",
+              "title": "НДС 20% (руб.)"
+            },
+            "Nds10RatedSum": {
+              "type": "integer",
+              "title": "НДС 10/110  (руб.)"
+            },
+            "Nds18RatedSum": {
+              "type": "integer",
+              "title": "НДС 18/118  (руб.)"
+            },
+            "Nds20RatedSum": {
+              "type": "integer",
+              "title": "НДС 20/120  (руб.)"
+            },
+            "DocumentsCount": {
+              "type": "integer",
+              "title": "Количество документов"
+            },
+            "AverageDocumentSum": {
+              "type": "integer",
+              "title": "Средний чек (руб.)"
+            },
+            "IncomeReturnCash": {
+              "type": "integer",
+              "title": "Возврат прихода наличными (руб.)"
+            },
+            "IncomeReturnCard": {
+              "type": "integer",
+              "title": "Возврат прихода безналичными (руб.)"
+            },
+            "IncomeReturnPrepayment": {
+              "type": "integer",
+              "title": "Возврат прихода аванс (руб.)"
+            },
+            "IncomeReturnCredit": {
+              "type": "integer",
+              "title": "Возврат прихода в кредит (руб.)"
+            },
+            "IncomeReturnExchange": {
+              "type": "integer",
+              "title": "Возврат прихода в обмен (руб.)"
+            },
+            "IncomeReturnTotal": {
+              "type": "integer",
+              "title": "Возврат прихода итог (руб.)"
+            },
+            "ExpenditureCash": {
+              "type": "integer",
+              "title": ""
+            },
+            "ExpenditureCard": {
+              "type": "integer",
+              "title": "Расход наличными (руб.)"
+            },
+            "ExpenditurePrepayment": {
+              "type": "integer",
+              "title": "Расход аванс (руб.)"
+            },
+            "ExpenditureCredit": {
+              "type": "integer",
+              "title": "Расход в кредит (руб.)"
+            },
+            "ExpenditureExchange": {
+              "type": "integer",
+              "title": "Расход в обмен (руб.)"
+            },
+            "ExpenditureTotal": {
+              "type": "integer",
+              "title": "Расход итого (руб.)"
+            },
+            "ExpenditureReturnTotal": {
+              "type": "integer",
+              "title": "Возврат расхода итог (руб.)"
+            },
+            "ExpenditureReturnPrepayment": {
+              "type": "integer",
+              "title": "Расход аванс (руб.)"
+            },
+            "ExpenditureReturnCash": {
+              "type": "integer",
+              "title": "Расход наличными (руб.)"
+            },
+            "ExpenditureReturnCard": {
+              "type": "integer",
+              "title": "Расход безналичными (руб.)"
+            },
+            "ExpenditureReturnCredit": {
+              "type": "integer",
+              "title": "Расход в кредит (руб.)"
+            },
+            "ExpenditureReturnExchange": {
+              "type": "integer",
+              "title": "Расход в обмен (руб.)"
+            },
+            "IncomeCorrectionCash": {
+              "type": "integer",
+              "title": "Коррекция прихода наличными"
+            },
+            "IncomeCorrectionCard": {
+              "type": "integer",
+              "title": "Коррекция прихода безналичными (руб.)"
+            },
+            "IncomeCorrectionPrepayment": {
+              "type": "integer",
+              "title": "Коррекция прихода аванс (руб.)"
+            },
+            "IncomeCorrectionCredit": {
+              "type": "integer",
+              "title": "Коррекция прихода в кредит (руб.)"
+            },
+            "IncomeCorrectionExchange": {
+              "type": "integer",
+              "title": "Коррекция прихода в обмен (руб.)"
+            },
+            "IncomeCorrectionTotal": {
+              "type": "integer",
+              "title": "Коррекция прихода итог (руб.)"
+            },
+            "ExpenditureCorrectionCash": {
+              "type": "integer",
+              "title": "Коррекция расхода наличными (руб.)"
+            },
+            "ExpenditureCorrectionCard": {
+              "type": "integer",
+              "title": "Коррекция расхода безналичными (руб.)"
+            },
+            "ExpenditureCorrectionPrepayment": {
+              "type": "integer",
+              "title": "Коррекция расхода аванс (руб.)"
+            },
+            "ExpenditureCorrectionCredit": {
+              "type": "integer",
+              "title": "Коррекция расхода в кредит (руб.)"
+            },
+            "ExpenditureCorrectionExchange": {
+              "type": "integer",
+              "title": "оррекция расхода в обмен (руб.)"
+            },
+            "ExpenditureCorrectionTotal": {
+              "type": "integer",
+              "title": "Коррекция расхода итог (руб.)"
+            }
+          },
+          "required": [
+            "DepartamentName",
+            "DepartamnetCode",
+            "OutletName",
+            "OutletCode",
+            "RevenueCash",
+            "RevenueCashless",
+            "Revenue",
+            "IncomeCash",
+            "IncomeCard",
+            "IncomePrepayment",
+            "IncomeCredit",
+            "IncomeExchange",
+            "IncomeTotal",
+            "NdsFreeSum",
+            "Nds0Sum",
+            "Nds10Sum",
+            "Nds18Sum",
+            "Nds20Sum",
+            "Nds10RatedSum",
+            "Nds18RatedSum",
+            "Nds20RatedSum",
+            "DocumentsCount",
+            "AverageDocumentSum",
+            "IncomeReturnCash",
+            "IncomeReturnCard",
+            "IncomeReturnPrepayment",
+            "IncomeReturnCredit",
+            "IncomeReturnExchange",
+            "IncomeReturnTotal",
+            "ExpenditureCash",
+            "ExpenditureCard",
+            "ExpenditurePrepayment",
+            "ExpenditureCredit",
+            "ExpenditureExchange",
+            "ExpenditureTotal",
+            "ExpenditureReturnTotal",
+            "ExpenditureReturnPrepayment",
+            "ExpenditureReturnCash",
+            "ExpenditureReturnCard",
+            "ExpenditureReturnCredit",
+            "ExpenditureReturnExchange",
+            "IncomeCorrectionCash",
+            "IncomeCorrectionCard",
+            "IncomeCorrectionPrepayment",
+            "IncomeCorrectionCredit",
+            "IncomeCorrectionExchange",
+            "IncomeCorrectionTotal",
+            "ExpenditureCorrectionCash",
+            "ExpenditureCorrectionCard",
+            "ExpenditureCorrectionPrepayment",
+            "ExpenditureCorrectionCredit",
+            "ExpenditureCorrectionExchange",
+            "ExpenditureCorrectionTotal"
+          ]
+        }
+      ]
+    },
+    "DepartmentShifts": {
+      "type": "array",
+      "items": [
+        {
+          "type": "object",
+          "properties": {
+            "DateOpened": {
+              "type": "string",
+              "title": "Дата открытия смены"
+            },
+            "DateClosed": {
+              "type": "string",
+              "title": "Дата закрытия смены"
+            },
+            "Shift": {
+              "type": "integer",
+              "title": "Номер смены"
+            },
+            "Cashier": {
+              "type": "string",
+              "title": "Кассир"
+            },
+            "KktName": {
+              "type": "string",
+              "title": "Название ККТ"
+            },
+            "KktFactoryNumber": {
+              "type": "string",
+              "title": "Заводской номер ККТ"
+            },
+            "KktRegNumber": {
+              "type": "string",
+              "title": "РНМ ККТ"
+            },
+            "FnFactoryNumber": {
+              "type": "string",
+              "title": "ФН ККТ"
+            },
+            "DepartamentName": {
+              "type": "string",
+              "title": "Название подразделения"
+            },
+            "DepartamnetCode": {
+              "type": "string",
+              "title": "Код подразделения"
+            },
+            "OutletName": {
+              "type": "string",
+              "title": "Название торговой точки"
+            },
+            "OutletCode": {
+              "type": "string",
+              "title": "Код торговой точки"
+            },
+            "RevenueCash": {
+              "type": "integer",
+              "title": "Выручка наличными (руб.)"
+            },
+            "RevenueCashless": {
+              "type": "integer",
+              "title": "Выручка безналичными (руб.)"
+            },
+            "Revenue": {
+              "type": "integer",
+              "title": "Выручка (руб.)"
+            },
+            "IncomeCash": {
+              "type": "integer",
+              "title": "Приход наличными (руб.)"
+            },
+            "IncomeCard": {
+              "type": "integer",
+              "title": "Приход безналичными (руб.)"
+            },
+            "IncomePrepayment": {
+              "type": "integer",
+              "title": "Приход аванс (руб.)"
+            },
+            "IncomeCredit": {
+              "type": "integer",
+              "title": "Приход в кредит (руб.)"
+            },
+            "IncomeExchange": {
+              "type": "integer",
+              "title": "Приход в обмен (руб.)"
+            },
+            "IncomeTotal": {
+              "type": "integer",
+              "title": "Приход итог (руб.)"
+            },
+            "NdsFreeSum": {
+              "type": "integer",
+              "title": "Сумма без НДС (руб.)
+            },
+            "Nds0Sum": {
+              "type": "integer",
+              "title": "НДС 0% (руб.)"
+            },
+            "Nds10Sum": {
+              "type": "integer",
+              "title": "НДС 10% (руб.)"
+            },
+            "Nds18Sum": {
+              "type": "integer",
+              "title": "НДС 18% (руб.)"
+            },
+            "Nds20Sum": {
+              "type": "integer",
+              "title": "НДС 20% (руб.)"
+            },
+            "Nds10RatedSum": {
+              "type": "integer",
+              "title": "НДС 10/110  (руб.)"
+            },
+            "Nds18RatedSum": {
+              "type": "integer",
+              "title": "НДС 18/118  (руб.)"
+            },
+            "Nds20RatedSum": {
+              "type": "integer",
+              "title": "НДС 20/120  (руб.)"
+            },
+            "DocumentsCount": {
+              "type": "integer",
+              "title": "Количество документов"
+            },
+            "AverageDocumentSum": {
+              "type": "integer",
+              "title": "Средний чек (руб.)"
+            },
+            "IncomeReturnCash": {
+              "type": "integer",
+              "title": "Возврат прихода наличными (руб.)"
+            },
+            "IncomeReturnCard": {
+              "type": "integer",
+              "title": "Возврат прихода безналичными (руб.)"
+            },
+            "IncomeReturnPrepayment": {
+              "type": "integer",
+              "title": "Возврат прихода аванс (руб.)"
+            },
+            "IncomeReturnCredit": {
+              "type": "integer",
+              "title": "Возврат прихода в кредит (руб.)"
+            },
+            "IncomeReturnExchange": {
+              "type": "integer",
+              "title": "Возврат прихода в обмен (руб.)"
+            },
+            "IncomeReturnTotal": {
+              "type": "integer",
+              "title": "Возврат прихода итог (руб.)"
+            },
+            "ExpenditureCash": {
+              "type": "integer",
+              "title": ""
+            },
+            "ExpenditureCard": {
+              "type": "integer",
+              "title": "Расход наличными (руб.)"
+            },
+            "ExpenditurePrepayment": {
+              "type": "integer",
+              "title": "Расход аванс (руб.)"
+            },
+            "ExpenditureCredit": {
+              "type": "integer",
+              "title": "Расход в кредит (руб.)"
+            },
+            "ExpenditureExchange": {
+              "type": "integer",
+              "title": "Расход в обмен (руб.)"
+            },
+            "ExpenditureTotal": {
+              "type": "integer",
+              "title": "Расход итого (руб.)"
+            },
+            "ExpenditureReturnTotal": {
+              "type": "integer",
+              "title": "Возврат расхода итог (руб.)"
+            },
+            "ExpenditureReturnPrepayment": {
+              "type": "integer",
+              "title": "Расход аванс (руб.)"
+            },
+            "ExpenditureReturnCash": {
+              "type": "integer",
+              "title": "Расход наличными (руб.)"
+            },
+            "ExpenditureReturnCard": {
+              "type": "integer",
+              "title": "Расход безналичными (руб.)"
+            },
+            "ExpenditureReturnCredit": {
+              "type": "integer",
+              "title": "Расход в кредит (руб.)"
+            },
+            "ExpenditureReturnExchange": {
+              "type": "integer",
+              "title": "Расход в обмен (руб.)"
+            },
+            "IncomeCorrectionCash": {
+              "type": "integer",
+              "title": "Коррекция прихода наличными"
+            },
+            "IncomeCorrectionCard": {
+              "type": "integer",
+              "title": "Коррекция прихода безналичными (руб.)"
+            },
+            "IncomeCorrectionPrepayment": {
+              "type": "integer",
+              "title": "Коррекция прихода аванс (руб.)"
+            },
+            "IncomeCorrectionCredit": {
+              "type": "integer",
+              "title": "Коррекция прихода в кредит (руб.)"
+            },
+            "IncomeCorrectionExchange": {
+              "type": "integer",
+              "title": "Коррекция прихода в обмен (руб.)"
+            },
+            "IncomeCorrectionTotal": {
+              "type": "integer",
+              "title": "Коррекция прихода итог (руб.)"
+            },
+            "ExpenditureCorrectionCash": {
+              "type": "integer",
+              "title": "Коррекция расхода наличными (руб.)"
+            },
+            "ExpenditureCorrectionCard": {
+              "type": "integer",
+              "title": "Коррекция расхода безналичными (руб.)"
+            },
+            "ExpenditureCorrectionPrepayment": {
+              "type": "integer",
+              "title": "Коррекция расхода аванс (руб.)"
+            },
+            "ExpenditureCorrectionCredit": {
+              "type": "integer",
+              "title": "Коррекция расхода в кредит (руб.)"
+            },
+            "ExpenditureCorrectionExchange": {
+              "type": "integer",
+              "title": "оррекция расхода в обмен (руб.)"
+            },
+            "ExpenditureCorrectionTotal": {
+              "type": "integer",
+              "title": "Коррекция расхода итог (руб.)"
+            }
+          },
+          "required": [
+            "DepartamentName",
+            "DepartamnetCode",
+            "RevenueCash",
+            "RevenueCashless",
+            "Revenue",
+            "IncomeCash",
+            "IncomeCard",
+            "IncomePrepayment",
+            "IncomeCredit",
+            "IncomeExchange",
+            "IncomeTotal",
+            "NdsFreeSum",
+            "Nds0Sum",
+            "Nds10Sum",
+            "Nds18Sum",
+            "Nds20Sum",
+            "Nds10RatedSum",
+            "Nds18RatedSum",
+            "Nds20RatedSum",
+            "DocumentsCount",
+            "AverageDocumentSum",
+            "IncomeReturnCash",
+            "IncomeReturnCard",
+            "IncomeReturnPrepayment",
+            "IncomeReturnCredit",
+            "IncomeReturnExchange",
+            "IncomeReturnTotal",
+            "ExpenditureCash",
+            "ExpenditureCard",
+            "ExpenditurePrepayment",
+            "ExpenditureCredit",
+            "ExpenditureExchange",
+            "ExpenditureTotal",
+            "ExpenditureReturnTotal",
+            "ExpenditureReturnPrepayment",
+            "ExpenditureReturnCash",
+            "ExpenditureReturnCard",
+            "ExpenditureReturnCredit",
+            "ExpenditureReturnExchange",
+            "IncomeCorrectionCash",
+            "IncomeCorrectionCard",
+            "IncomeCorrectionPrepayment",
+            "IncomeCorrectionCredit",
+            "IncomeCorrectionExchange",
+            "IncomeCorrectionTotal",
+            "ExpenditureCorrectionCash",
+            "ExpenditureCorrectionCard",
+            "ExpenditureCorrectionPrepayment",
+            "ExpenditureCorrectionCredit",
+            "ExpenditureCorrectionExchange",
+            "ExpenditureCorrectionTotal"
+          ]
+        }
+      ]
+    },
+    "Success": {
+      "type": "boolean"
+    },
+    "Message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "GroupBy",
+    "Created",
+    "Shifts",
+    "OutletShifts",
+    "DepartmentShifts",
+    "Success",
+    "Message"
+  ]
+}

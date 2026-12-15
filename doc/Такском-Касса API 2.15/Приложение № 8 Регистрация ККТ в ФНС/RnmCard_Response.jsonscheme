@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Получение РНМ или уведомления о присвоении РНМ",
+  "description": "Получение РНМ или уведомления о присвоении РНМ",
+  "properties": {
+    "rnm": {
+      "type": "string",
+      "title": "Присвоенный РНМ"
+    }
+  }
+}

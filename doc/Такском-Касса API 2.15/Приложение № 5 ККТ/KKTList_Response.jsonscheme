@@ -1,0 +1,127 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "title": "Список ККТ по торговой точке",
+  "description": "Список ККТ по торговой точке",
+  "properties": {
+    "reportDate": {
+      "type": "string",
+      "description": "Дата формирования ответа в формате: 2017-03-20T10:47:00",
+      "format": "date-time"
+    },
+    "counts": {
+      "type": "object",
+      "title": "Информация о количестве записей",
+      "description": "Информация о количестве записей",
+      "properties": {
+        "recordCount": {
+          "type": "integer",
+          "title": "Всего записей",
+          "minimum": 0
+        },
+        "recordFilteredCount": {
+          "type": "integer",
+          "title": "Записей с учетом фильтра",
+          "minimum": 0
+        },
+        "recordInResponceCount": {
+          "type": "integer",
+          "title": "Записей в ответе",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "recordCount",
+        "recordFilteredCount",
+        "recordInResponceCount"
+      ]
+    },
+    "outlet": {
+      "type": "object",
+      "title": "Данные торговой точки",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "ИД торговой точки",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "name": {
+          "type": "string",
+          "title": "Название торговой точки",
+          "maxLength": 255
+        },
+        "code": {
+          "type": "string",
+          "title": "Код торговой точки",
+          "maxLength": 10
+        },
+        "address": {
+          "type": "string",
+          "title": "Адрес торговой точки"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "records": {
+      "type": "array",
+      "title": "Список ККТ",
+      "items": {
+        "type": "object",
+        "title": "ККТ",
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Название",
+            "maxLength": 255
+          },
+          "kktRegNumber": {
+            "type": "string",
+            "title": "Регистрационный номер ККТ",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "kktFactoryNumber": {
+            "type": "string",
+            "title": "Заводской номер ККТ",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "fnFactoryNumber": {
+            "type": "string",
+            "title": "Номер ФН",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "cashdeskState": {
+            "type": "string",
+            "title": "Состояние ККТ",
+            "description": "Active - Подключена, Expires - Заканчивается оплата, Expired - Не оплачена, Inactive - Отключена пользователем, Activation - Подключение, Deactivation - Отключение, FNChange - Замена ФН, FNSRegistration - Регистрация в ФНС, FNSRegistrationError - Ошибка регистрации в ФНС",
+            "enum": [ "Active", "Expires", "Expired", "Inactive", "Activation", "Deactivation", "FNChange", "FNSRegistration", "FNSRegistrationError" ]
+          },
+          "problemIndicator": {
+            "type": "string",
+            "title": "Признак наличия проблемы",
+            "description": "OK - Нет проблем, Warning - Предупреждение, Problem - Проблема",
+            "enum": [ "OK", "Warning", "Problem" ]
+          }
+        },
+        "required": [
+          "name",
+          "kktRegNumber",
+          "kktFactoryNumber",
+          "fnFactoryNumber",
+          "cashdeskState",
+          "problemIndicator"
+        ]
+      }
+    }
+  },
+  "required": [
+    "reportDate",
+    "counts"
+  ]
+}
