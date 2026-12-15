@@ -54,8 +54,12 @@ install_packages() {
   if command -v apt-get >/dev/null 2>&1; then
     export DEBIAN_FRONTEND=noninteractive
     log "Установка системных пакетов (apt)..."
-    apt-get update -y
-    apt-get install -y postgresql postgresql-client fonts-dejavu-core rsync curl openssl ca-certificates
+    if ! apt-get update -y; then
+      warn "apt-get update завершился с ошибкой (возможно, сломан сторонний репозиторий). Продолжаю установку из доступных репозиториев."
+    fi
+    if ! apt-get install -y postgresql postgresql-client fonts-dejavu-core rsync curl openssl ca-certificates; then
+      die "Не удалось установить системные пакеты. Исправьте сломанные репозитории (см. вывод apt выше) или установите зависимости вручную и запустите: sudo SKIP_PACKAGES=1 bash scripts/install-linux.sh"
+    fi
 
     local current_major="0"
     if command -v node >/dev/null 2>&1; then
@@ -63,8 +67,10 @@ install_packages() {
     fi
     if [ "${current_major:-0}" -lt 20 ]; then
       log "Установка Node.js 20 через NodeSource..."
-      curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-      apt-get install -y nodejs
+      if ! curl -fsSL https://deb.nodesource.com/setup_20.x | bash -; then
+        die "Не удалось подключить репозиторий NodeSource. Установите Node.js 20+ вручную и повторите с SKIP_PACKAGES=1."
+      fi
+      apt-get install -y nodejs || die "Не удалось установить Node.js 20+"
     fi
   elif command -v dnf >/dev/null 2>&1; then
     log "Установка системных пакетов (dnf)..."
