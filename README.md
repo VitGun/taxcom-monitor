@@ -47,6 +47,55 @@ npm run seed:demo
 
 Демо-данные создаются только по явной команде и не загружаются автоматически.
 
+## Установка на Linux одной командой
+
+На Linux с systemd (Debian/Ubuntu с `apt`, либо RHEL-подобные с `dnf`) из корня проекта:
+
+```bash
+sudo bash scripts/install-linux.sh
+```
+
+Скрипт сам:
+
+- установит PostgreSQL, клиент PostgreSQL, шрифты DejaVu (для кириллицы в PDF), `rsync`, `curl`, `openssl`;
+- проверит/установит Node.js 20+ (через NodeSource на apt-системах);
+- создаст системного пользователя `taxcom` и каталог `/opt/taxcom-monitoring`;
+- скопирует проект (без `node_modules`, `.git`, `.env`, логов);
+- создаст роль и базу PostgreSQL `taxcom_monitoring`, сгенерирует пароль и пропишет `DATABASE_URL` в `/opt/taxcom-monitoring/.env`;
+- выполнит `npm ci --omit=dev` и миграции;
+- создаст и включит systemd-сервис `taxcom-monitoring.service`;
+- если UFW установлен и активен, откроет порт приложения только для приватных подсетей LAN;
+- запустит сервис и проверит `/api/health`.
+
+Полезные переменные окружения:
+
+```bash
+sudo APP_DIR=/opt/taxcom-monitoring \
+     SERVICE_NAME=taxcom-monitoring \
+     DB_NAME=taxcom_monitoring \
+     DB_USER=taxcom \
+     DB_PASSWORD='сложный_пароль_без_кавычек' \
+     APP_TZ=Asia/Yekaterinburg \
+     LAN_CIDR='192.168.0.0/16 10.0.0.0/8' \
+     bash scripts/install-linux.sh
+```
+
+Если Node.js/PostgreSQL и шрифты уже установлены и пакетный менеджер не нужен:
+
+```bash
+sudo SKIP_PACKAGES=1 bash scripts/install-linux.sh
+```
+
+Скрипт рассчитан на локальный PostgreSQL на этой же машине (`127.0.0.1:5432`). Повторный запуск обновляет файлы, зависимости и сервис, сохраняя существующий `.env` и пароль БД, если он уже был сгенерирован. После установки:
+
+```bash
+systemctl status taxcom-monitoring --no-pager
+journalctl -u taxcom-monitoring -f
+curl http://127.0.0.1:8080/api/health
+```
+
+Если в `.env` не были заполнены `TAXCOM_*`, заполните их в `/opt/taxcom-monitoring/.env` и выполните `sudo systemctl restart taxcom-monitoring`. Настройки SMTP можно задать в веб-интерфейсе.
+
 ## Настройка `.env`
 
 Основные параметры:
@@ -87,7 +136,8 @@ npm run seed:demo
 - `src/receipt-pdf.js` — формирование PDF чека в виде кассовой ленты (pdfkit + qrcode).
 - `sql/001_init.sql` — схема PostgreSQL.
 - `public/` — интерфейс без внешних CDN.
-- `scripts/` — вспомогательные скрипты (демо-данные).
+- `scripts/install-linux.sh` — установка и systemd-автозапуск на Linux одной командой.
+- `scripts/seed-demo.js` — загрузка демо-данных.
 
 ## Ограничения и проверка
 
