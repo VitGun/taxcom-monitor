@@ -234,7 +234,7 @@ fi
 ENCODED_PASSWORD="$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$DB_PASSWORD")"
 DATABASE_URL="postgresql://${DB_USER}:${ENCODED_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
 PORT_VALUE="$(get_env "$APP_DIR/.env" PORT)"
-[[ "$PORT_VALUE" =~ ^[0-9]+$ ]] || PORT_VALUE="8080"
+[[ "$PORT_VALUE" =~ ^[0-9]+$ ]] || PORT_VALUE="45781"
 CURRENT_HOST="$(get_env "$APP_DIR/.env" HOST)"
 CURRENT_LAN_ONLY="$(get_env "$APP_DIR/.env" LAN_ONLY)"
 CURRENT_PUBLIC_URL="$(get_env "$APP_DIR/.env" APP_PUBLIC_URL)"

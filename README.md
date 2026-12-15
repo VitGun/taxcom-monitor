@@ -37,7 +37,7 @@ npm start
 
 Сервер PostgreSQL должен быть запущен как служба Windows (проверьте службу PostgreSQL в `services.msc`). База `taxcom_monitoring` и строка `DATABASE_URL` уже настроены в `.env`.
 
-Откройте `http://localhost:8080` или адрес компьютера в локальной сети, например `http://192.168.x.x:8080`.
+Откройте `http://localhost:45781` или адрес компьютера в локальной сети, например `http://192.168.x.x:45781`.
 
 Для демонстрации интерфейса без реального ОФД можно загрузить тестовые данные:
 
@@ -93,7 +93,7 @@ sudo SKIP_PACKAGES=1 bash scripts/install-linux.sh
 ```bash
 systemctl status taxcom-monitoring --no-pager
 journalctl -u taxcom-monitoring -f
-curl http://127.0.0.1:8080/api/health
+curl http://127.0.0.1:45781/api/health
 ```
 
 Если в `.env` не были заполнены `TAXCOM_*`, заполните их в `/opt/taxcom-monitoring/.env` и выполните `sudo systemctl restart taxcom-monitoring`. Настройки SMTP можно задать в веб-интерфейсе.

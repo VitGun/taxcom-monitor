@@ -55,10 +55,10 @@ function list(name) {
 const config = {
   rootDir,
   env,
-  port: integer('PORT', 8080),
+  port: integer('PORT', 45781),
   host: text('HOST', '0.0.0.0'),
   appName: text('APP_NAME', 'Такском-Мониторинг'),
-  appPublicUrl: text('APP_PUBLIC_URL', 'http://localhost:8080').replace(/\/+$/, ''),
+  appPublicUrl: text('APP_PUBLIC_URL', 'http://localhost:45781').replace(/\/+$/, ''),
   lanOnly: bool('LAN_ONLY', true),
   appUser: text('APP_USER'),
   appPassword: text('APP_PASSWORD'),
