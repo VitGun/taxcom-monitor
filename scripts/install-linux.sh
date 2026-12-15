@@ -253,13 +253,15 @@ if ! grep -Eq '^TAXCOM_(LOGIN|INTEGRATION_TOKEN)=.+' "$APP_DIR/.env"; then
   warn "В $APP_DIR/.env не заполнены TAXCOM_INTEGRATOR_ID / TAXCOM_LOGIN / TAXCOM_PASSWORD (или TAXCOM_INTEGRATION_TOKEN). Синхронизация с ОФД не заработает до заполнения."
 fi
 
-log "Установка npm-зависимостей..."
+log "Установка npm-зависимостей (registry.npmjs.org)..."
 if [ -f "$APP_DIR/package-lock.json" ]; then
-  NPM_ACTION="ci --omit=dev"
+  NPM_ACTION="ci --omit=dev --no-audit --no-fund --loglevel=http"
 else
-  NPM_ACTION="install --omit=dev"
+  NPM_ACTION="install --omit=dev --no-audit --no-fund --loglevel=http"
 fi
-"${APP_RUN[@]}" env HOME="$APP_DIR" PATH="$(dirname "$NODE_BIN"):$(dirname "$NPM_BIN"):$PATH" bash -c "cd '$APP_DIR' && '$NPM_BIN' $NPM_ACTION"
+if ! "${APP_RUN[@]}" env HOME="$APP_DIR" PATH="$(dirname "$NODE_BIN"):$(dirname "$NPM_BIN"):$PATH" npm_config_registry="https://registry.npmjs.org/" bash -c "cd '$APP_DIR' && '$NPM_BIN' $NPM_ACTION"; then
+  die "Не удалось установить npm-зависимости. Проверьте доступность https://registry.npmjs.org/ с сервера и повторите установку."
+fi
 
 log "Применение миграций..."
 "${APP_RUN[@]}" env HOME="$APP_DIR" "$NODE_BIN" "$APP_DIR/src/migrate.js"
