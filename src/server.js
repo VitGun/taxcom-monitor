@@ -378,6 +378,15 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, result);
   }
 
+  match = pathname.match(/^\/api\/kkt\/(\d+)\/mobile$/);
+  if (match && (method === 'PUT' || method === 'PATCH')) {
+    if (!requireRole(req, res, ['admin'])) return;
+    const body = await readBody(req);
+    const updated = await queries.setKktMobile(Number(match[1]), Boolean(body.isMobile));
+    if (!updated) return sendJson(res, 404, { error: 'ККТ не найдена' });
+    return sendJson(res, 200, { ok: true, kkt: updated });
+  }
+
   match = pathname.match(/^\/api\/kkt\/(\d+)\/sync$/);
   if (method === 'POST' && match) {
     if (!requireRole(req, res, ['admin'])) return;

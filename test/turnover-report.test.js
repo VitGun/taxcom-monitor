@@ -29,7 +29,8 @@ const rows = [
     total_kop: 50000,
     cash_kop: 0,
     electronic_kop: 50000,
-    kkt_name: 'Мобильная касса',
+    kkt_name: 'ККТ-2',
+    kkt_is_mobile: true,
     items: [{ '1030': 'Товар 10', '1043': 50000, '1199': '2', '1200': 4545, '1023': '1' }]
   },
   {

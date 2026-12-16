@@ -162,10 +162,12 @@ function fallbackDocVat(row, rate) {
 }
 
 function deriveKktCategory(row) {
-  const text = `${row.kkt_name || ''} ${row.outlet_name || ''}`.toLowerCase();
-  if (/мобильн/.test(text)) return 'Мобильная касса';
-  if (/основн/.test(text)) return 'Основная касса';
-  return row.kkt_name || row.outlet_name || 'Без категории';
+  const flag =
+    row.kkt_is_mobile === true ||
+    row.kkt_is_mobile === 'true' ||
+    row.kkt_is_mobile === 't' ||
+    row.kkt_is_mobile === 1;
+  return flag ? 'Мобильная касса' : 'Основная касса';
 }
 
 function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentationDate } = {}) {

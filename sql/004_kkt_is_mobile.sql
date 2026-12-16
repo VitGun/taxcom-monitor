@@ -1,0 +1,1 @@
+ALTER TABLE kkt ADD COLUMN IF NOT EXISTS is_mobile boolean NOT NULL DEFAULT false;

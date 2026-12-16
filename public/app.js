@@ -420,7 +420,7 @@ async function renderKktList() {
       </div>
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>ККТ</th><th>Состояние</th><th>Смена</th><th>Последний выход в сеть</th><th>Последний чек</th><th class="num">Чеков 30 дн.</th><th>Тревоги</th><th></th></tr></thead>
+          <thead><tr><th>ККТ</th><th>Мобильная касса</th><th>Состояние</th><th>Смена</th><th>Последний выход в сеть</th><th>Последний чек</th><th class="num">Чеков 30 дн.</th><th>Тревоги</th><th></th></tr></thead>
           <tbody id="kkt-tbody"></tbody>
         </table>
       </div>
@@ -445,7 +445,7 @@ async function renderKktList() {
 
 function renderKktRows(items) {
   if (!items.length) {
-    return `<tr><td colspan="8"><div class="empty"><strong>ККТ не найдены</strong><span>Нажмите «Синхронизировать», чтобы загрузить список из ОФД, или измените условия поиска.</span></div></td></tr>`;
+    return `<tr><td colspan="9"><div class="empty"><strong>ККТ не найдены</strong><span>Нажмите «Синхронизировать», чтобы загрузить список из ОФД, или измените условия поиска.</span></div></td></tr>`;
   }
   return items
     .map(
@@ -453,6 +453,7 @@ function renderKktRows(items) {
       <td><a class="cell-main" href="#/kkt/${k.id}" style="color:#1d4ed8">${esc(k.name || 'Без названия')}</a>
         <div class="cell-sub">РНМ ${esc(k.kktRegNumber || '—')}${k.fnNumber ? ` · ФН ${esc(k.fnNumber)}` : ''}${k.model ? ` · ${esc(k.model)}` : ''}</div>
         ${k.outletName ? `<div class="cell-sub">${esc(k.outletName)}${k.outletAddress ? `, ${esc(k.outletAddress)}` : ''}</div>` : ''}</td>
+      <td class="center"><label class="check" style="justify-content:center"><input type="checkbox" class="kkt-mobile-checkbox" data-id="${k.id}" ${k.isMobile ? 'checked' : ''} ${hasRole('admin') ? '' : 'disabled'} title="Мобильная касса"></label></td>
       <td>${kktStateBadge(k)}<div style="margin-top:4px">${problemBadge(k.problemIndicator)}</div></td>
       <td>${esc(SHIFT_LABELS[k.shiftStatus] || k.shiftStatus || '—')}</td>
       <td><div>${fmtDate(k.lastDocumentAt)}</div><div class="cell-sub">${relativeTime(k.lastDocumentAt)}</div></td>
@@ -477,7 +478,7 @@ async function renderKktDetail(id) {
     <div class="card">
       <div class="detail-head">
         <div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px">${kktStateBadge(k)} ${problemBadge(k.problemIndicator)} ${k.shiftStatus ? `<span class="badge info">Смена: ${esc(SHIFT_LABELS[k.shiftStatus] || k.shiftStatus)}</span>` : ''}</div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px">${kktStateBadge(k)} ${problemBadge(k.problemIndicator)} ${k.shiftStatus ? `<span class="badge info">Смена: ${esc(SHIFT_LABELS[k.shiftStatus] || k.shiftStatus)}</span>` : ''}${k.isMobile ? '<span class="badge info">Мобильная касса</span>' : ''}</div>
           <h2 class="detail-title">${esc(k.name || 'Без названия')}</h2>
           <div class="muted small" style="margin-top:4px">РНМ ${esc(k.kktRegNumber || '—')} · заводской № ${esc(k.kktFactoryNumber || '—')} · ФН ${esc(k.fnNumber || '—')}</div>
         </div>
@@ -489,6 +490,7 @@ async function renderKktDetail(id) {
       </div>
       ${k.lastSyncError ? `<div class="notice bad section-gap"><strong>Ошибка синхронизации:</strong> ${esc(k.lastSyncError)}</div>` : ''}
       <div class="info-grid">
+        <div><div class="info-label">Мобильная касса</div><div class="info-value"><label class="check"><input type="checkbox" class="kkt-mobile-checkbox" data-id="${k.id}" ${k.isMobile ? 'checked' : ''} ${hasRole('admin') ? '' : 'disabled'}> признак установлен</label></div></div>
         <div><div class="info-label">Модель ККТ</div><div class="info-value">${esc(k.model || '—')}</div></div>
         <div><div class="info-label">Состояние ФН</div><div class="info-value">${esc(FN_STATE_LABELS[k.fnState] || k.fnState || '—')}</div></div>
         <div><div class="info-label">Регистрация ФН</div><div class="info-value">${fmtDate(k.fnRegDate, false)}</div></div>
@@ -1048,11 +1050,12 @@ function renderTurnoverResult(report) {
         <thead><tr><th>Обозначение категории</th><th>Товарооборот, руб.</th><th>Кол-во чеков</th><th>Кол-во гостей</th></tr></thead>
         <tbody><tr>
           <td>${esc(report.section4.label)}</td>
-          <td class="num">${money(report.section4.turnoverKop)}</td>
-          <td class="center">${report.section4.receiptCount}</td>
-          <td class="center">${report.section4.guestCount}</td>
+          <td class="num"><input class="turnover-manual-input num" data-manual-field="turnover" type="text" inputmode="decimal" value="${esc(money(report.section4.turnoverKop))}" aria-label="Товарооборот по ВПД"></td>
+          <td class="center"><input class="turnover-manual-input center" data-manual-field="receiptCount" type="text" inputmode="numeric" value="${report.section4.receiptCount}" aria-label="Количество чеков по ВПД"></td>
+          <td class="center"><input class="turnover-manual-input center" data-manual-field="guestCount" type="text" inputmode="numeric" value="${report.section4.guestCount}" aria-label="Количество гостей по ВПД"></td>
         </tr></tbody>
-      </table>` : ''}
+      </table>
+      <div class="small muted no-print" style="margin-top:-6px">Значения в пункте 4 можно отредактировать вручную перед печатью.</div>` : ''}
 
       <div class="turnover-sign">
         <div>Арендатор:</div>
@@ -1819,7 +1822,7 @@ document.addEventListener('click', async (event) => {
   }
 });
 
-document.addEventListener('change', (event) => {
+document.addEventListener('change', async (event) => {
   if (event.target.id === 'receipts-check-all') {
     if (event.target.checked) {
       for (const id of state.receipts.pageIds) state.receipts.selected.add(Number(id));
@@ -1832,6 +1835,18 @@ document.addEventListener('change', (event) => {
     if (event.target.checked) state.receipts.selected.add(id);
     else state.receipts.selected.delete(id);
     updateReceiptSelectionUi();
+  } else if (event.target.classList.contains('kkt-mobile-checkbox')) {
+    const id = Number(event.target.dataset.id);
+    const isMobile = event.target.checked;
+    try {
+      await api(`/api/kkt/${id}/mobile`, { method: 'PUT', body: { isMobile } });
+      const cached = (state.kktCache || []).find((item) => Number(item.id) === id);
+      if (cached) cached.isMobile = isMobile;
+      toast(isMobile ? 'ККТ отмечена как мобильная касса' : 'Признак «мобильная касса» снят');
+    } catch (error) {
+      event.target.checked = !isMobile;
+      toast(error.message, true);
+    }
   }
 });
 

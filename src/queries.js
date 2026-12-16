@@ -55,6 +55,7 @@ function mapKktRow(row) {
     fnNumber: row.fn_number,
     name: row.name,
     model: row.model,
+    isMobile: Boolean(row.is_mobile),
     state: row.state,
     problemIndicator: row.problem_indicator,
     shiftStatus: row.shift_status,
@@ -231,6 +232,14 @@ async function listKkt() {
     `)
   ).rows;
   return rows.map(mapKktRow);
+}
+
+async function setKktMobile(id, isMobile) {
+  const result = await db.query(
+    `UPDATE kkt SET is_mobile = $2, updated_at = now() WHERE id = $1 RETURNING *`,
+    [id, Boolean(isMobile)]
+  );
+  return result.rows.length ? mapKktRow(result.rows[0]) : null;
 }
 
 async function getKkt(id) {
@@ -685,7 +694,7 @@ async function getTurnoverReport({ template = 'form1', month, kktIds = [], prese
          d.prepaid_kop, d.postpaid_kop, d.counterclaims_kop,
          d.nds_free_kop, d.nds0_kop, d.nds10_kop, d.nds20_kop,
          d.nds10_calc_kop, d.nds20_calc_kop,
-         k.name AS kkt_name, k.outlet_name,
+         k.name AS kkt_name, k.outlet_name, k.is_mobile AS kkt_is_mobile,
          CASE
            WHEN jsonb_typeof(d.document_info->'document'->'1059') = 'array'
            THEN d.document_info->'document'->'1059'
@@ -845,6 +854,7 @@ module.exports = {
   parseNumberInShiftList,
   getDashboard,
   listKkt,
+  setKktMobile,
   getKkt,
   listAlerts,
   listReceipts,
