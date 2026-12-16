@@ -36,6 +36,25 @@ const TURNOVER_TEMPLATES = {
     paymentOtherHeader:
       'В т.ч. товарооборот в безналичной форме по платежным поручениям и контрактам, взаимозачетам и в иных формах',
     signatures: [{ role: 'Главный бухгалтер', name: 'Кармальская Е.В.' }]
+  },
+  form3: {
+    id: 'form3',
+    label: 'Форма 3 — договор САИ-39-26-Д20',
+    attachment: 'Приложение №Б-2 к Договору аренды САИ-39-26-Д20 от 01.07.2026',
+    attachmentTop: 'Приложение №Б-2',
+    attachmentBottom: 'к Договору аренды САИ-39-26-Д20 от 01.07.2026',
+    tenant: 'Общество с ограниченной ответственностью «Центральное Агентство Воздушных Сообщений»',
+    brand: 'ООО «ЦАВС»',
+    contract: '№ САИ-39-26-Д20 от 01.07.2026',
+    vatRates: ['20', '10', 'none'],
+    categoriesMode: 'none',
+    showSection4: false,
+    paymentOtherHeader:
+      'В т.ч. товарооборот в безналичной форме по платежным поручениям и контрактам, взаимозачетам и в иных формах',
+    signatures: [
+      { role: 'Руководитель', name: 'Чеурин Д.Б.' },
+      { role: 'Главный бухгалтер', name: 'Кармальская Е.В.' }
+    ]
   }
 };
 
@@ -326,7 +345,7 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
         paymentCategories.returns.receiptCount += 1;
         paymentCategories.returns.guestCount += 1;
       }
-    } else {
+    } else if (template.categoriesMode === 'kkt') {
       const category = ensureCategory(deriveKktCategory(row));
       category.turnoverKop += sign * ownTurnoverKop;
       category.receiptCount += 1;
@@ -338,17 +357,20 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
   }
 
   const resultVatRows = template.vatRates.map((rate) => ensureVatRow(rate));
+  const dataVatRows = [...vatRows.values()];
   const vatTotals = {
-    turnoverKop: resultVatRows.reduce((sum, row) => sum + row.turnoverKop, 0),
-    vatKop: resultVatRows.reduce((sum, row) => sum + row.vatKop, 0),
-    receiptCount: resultVatRows.reduce((sum, row) => sum + row.receiptCount, 0),
-    guestCount: resultVatRows.reduce((sum, row) => sum + row.guestCount, 0)
+    turnoverKop: dataVatRows.reduce((sum, row) => sum + row.turnoverKop, 0),
+    vatKop: dataVatRows.reduce((sum, row) => sum + row.vatKop, 0),
+    receiptCount: dataVatRows.reduce((sum, row) => sum + row.receiptCount, 0),
+    guestCount: dataVatRows.reduce((sum, row) => sum + row.guestCount, 0)
   };
 
   const categories =
     template.categoriesMode === 'payment'
       ? [paymentCategories.cash, paymentCategories.electronic, paymentCategories.returns]
-      : [...categoryMap.values()].sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+      : template.categoriesMode === 'kkt'
+        ? [...categoryMap.values()].sort((a, b) => a.label.localeCompare(b.label, 'ru'))
+        : [];
 
   return {
     template: {
@@ -361,6 +383,7 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
       brand: template.brand,
       contract: template.contract,
       paymentOtherHeader: template.paymentOtherHeader,
+      categoriesMode: template.categoriesMode,
       showSection4: template.showSection4,
       signatures: template.signatures
     },

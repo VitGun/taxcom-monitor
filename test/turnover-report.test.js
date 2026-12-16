@@ -125,6 +125,35 @@ assertEqual(form2.categories.find((row) => row.label === 'Безналичные
 assertEqual(form2.categories.find((row) => row.label === 'Возвраты').turnoverKop, 10500, 'возвраты');
 assertEqual(form2.categories.find((row) => row.label === 'Возвраты').receiptCount, 1, 'возвраты чеки');
 
+const form3 = buildTurnoverReport({ templateId: 'form3', month: '2026-11', rows });
+assertEqual(form3.template.contract, '№ САИ-39-26-Д20 от 01.07.2026', 'форма 3 договор');
+assertEqual(form3.template.brand, 'ООО «ЦАВС»', 'форма 3 бренд');
+assertEqual(form3.vatRows.length, 3, 'форма 3 три строки ставок');
+assertEqual(
+  form3.vatRows.map((row) => row.label).join(','),
+  '20%,10%,Без НДС',
+  'форма 3 строки как на скриншоте'
+);
+assertEqual(
+  form3.vatRows.every(
+    (row) => row.turnoverKop === 0 && row.vatKop === 0 && row.receiptCount === 0 && row.guestCount === 0
+  ),
+  true,
+  'форма 3 строки ставок пустые'
+);
+assertEqual(form3.vatTotals.turnoverKop, 548499, 'форма 3 итого товарооборот');
+assertEqual(form3.vatTotals.vatKop, 26119, 'форма 3 итого НДС');
+assertEqual(form3.vatTotals.receiptCount, 4, 'форма 3 итого чеки');
+assertEqual(form3.vatTotals.guestCount, 4, 'форма 3 итого гости');
+assertEqual(form3.paymentForms.totalKop, 548499, 'форма 3 формы оплаты');
+assertEqual(form3.paymentForms.cashKop, 94500, 'форма 3 наличные');
+assertEqual(form3.paymentForms.electronicKop, 453999, 'форма 3 безнал');
+assertEqual(form3.paymentForms.otherKop, 0, 'форма 3 прочие');
+assertEqual(form3.categories.length, 0, 'форма 3 категории пустые');
+assertEqual(form3.template.categoriesMode, 'none', 'форма 3 режим категорий');
+assertEqual(form3.section4, null, 'форма 3 без раздела 4');
+assertEqual(form3.template.signatures.length, 2, 'форма 3 две подписи');
+
 const onlyForeign = buildTurnoverReport({
   templateId: 'form2',
   month: '2026-11',

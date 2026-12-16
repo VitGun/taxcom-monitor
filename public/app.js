@@ -849,7 +849,8 @@ async function renderTurnoverReportPage(query) {
   const kktList = (await loadKktList()).filter((k) => k.state === 'working');
   const defaultMonth = previousMonthValue();
   const defaultDate = firstNextMonthValue(defaultMonth);
-  const initialTemplate = query.get('template') === 'form2' ? 'form2' : 'form1';
+  const requestedTemplate = query.get('template');
+  const initialTemplate = ['form1', 'form2', 'form3'].includes(requestedTemplate) ? requestedTemplate : 'form1';
   const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
   const [defaultYear, defaultMonthNumber] = defaultMonth.split('-');
   const monthOptions = monthNames
@@ -871,7 +872,7 @@ async function renderTurnoverReportPage(query) {
     <div class="card no-print">
       <div class="card-head"><div><h2 class="card-title">Отчёт по товарообороту (Форма)</h2><div class="card-sub">Ежемесячный статистический отчёт для арендодателя по данным чеков из БД</div></div></div>
       <form id="turnover-form" class="toolbar">
-        <div class="field" style="min-width:260px"><label for="turn-template">Форма отчёта</label><select id="turn-template"><option value="form1" ${initialTemplate === 'form1' ? 'selected' : ''}>Форма 1 — договор МАО-412-25-Д20</option><option value="form2" ${initialTemplate === 'form2' ? 'selected' : ''}>Форма 2 — договор АБСБ-99-26-Д22</option></select></div>
+        <div class="field" style="min-width:260px"><label for="turn-template">Форма отчёта</label><select id="turn-template"><option value="form1" ${initialTemplate === 'form1' ? 'selected' : ''}>Форма 1 — договор МАО-412-25-Д20</option><option value="form2" ${initialTemplate === 'form2' ? 'selected' : ''}>Форма 2 — договор АБСБ-99-26-Д22</option><option value="form3" ${initialTemplate === 'form3' ? 'selected' : ''}>Форма 3 — договор САИ-39-26-Д20</option></select></div>
         <div class="field turnover-month-field">
           <label for="turn-month-select">Месяц</label>
           <div class="turnover-month-row">
@@ -896,7 +897,7 @@ async function renderTurnoverReportPage(query) {
         <button class="btn primary" type="submit" style="align-self:flex-end">Сформировать</button>
         <button class="btn" type="button" data-action="print-turnover" style="align-self:flex-end">Печать</button>
       </form>
-      <div class="small muted" style="margin-top:8px">Расчёт по кассовым чекам за месяц в часовом поясе Asia/Yekaterinburg. НДС по ставкам считается по загруженным позициям чека (тег 1059); если позиции не загружены — по полям НДС документа. В форме 2 продажи с наименованием «ВПД» исключаются из товарооборота и попадают в раздел 4.</div>
+      <div class="small muted" style="margin-top:8px">Расчёт по кассовым чекам за месяц в часовом поясе Asia/Yekaterinburg. Учитывается только 5%-ная часть чеков; если позиции не загружены — по полям НДС документа (nds5/ndsC5). В форме 2 продажи с наименованием «ВПД» исключаются из товарооборота и попадают в раздел 4; в форме 3 строки 20%, 10% и «Без НДС» остаются пустыми, а раздел 2 не заполняется.</div>
     </div>
     <div id="turnover-result" class="section-gap"></div>`;
   const kktMenu = document.getElementById('turn-kkt-menu');
@@ -994,7 +995,9 @@ function renderTurnoverResult(report) {
         <td class="center">${row.receiptCount}</td>
         <td class="center">${row.guestCount}</td>
       </tr>`).join('')
-    : `<tr><td colspan="4" class="center">Нет данных</td></tr>`;
+    : report.template.categoriesMode === 'none'
+      ? `<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>`
+      : `<tr><td colspan="4" class="center">Нет данных</td></tr>`;
   const signatures = report.template.signatures.map((item) => `<div class="turnover-sign-row">
     <div>${esc(item.role)}</div>
     <div class="turnover-sign-line"></div>
