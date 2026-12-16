@@ -260,6 +260,8 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
   };
   let totalReceiptCount = 0;
   let totalGuestCount = 0;
+  let fullTurnoverKop = 0;
+  let ownVatTotalKop = 0;
 
   for (const row of rows) {
     const type = String(row.accounting_type || '');
@@ -297,6 +299,10 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
       continue;
     }
 
+    const excludedVpd = hasItems && template.showSection4 && vpdFound;
+    const mainTotalKop = excludedVpd ? Math.max(0, docTotal - vpdSum) : docTotal;
+    const mainRatio = docTotal > 0 ? Math.min(1, Math.max(0, mainTotalKop / docTotal)) : 1;
+
     let ownTurnoverKop = 0;
     let ownVatKop = 0;
     if (hasItems) {
@@ -314,26 +320,27 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
         ownVatKop = own.vatKop;
       }
     }
-    if (ownTurnoverKop <= 0) continue;
-    const ownRatio =
-      docTotal > 0 ? Math.min(1, Math.max(0, ownTurnoverKop / docTotal)) : 1;
+    if (ownTurnoverKop > 0) {
+      const ownRow = ensureVatRow(OWN_VAT_RATE);
+      ownRow.turnoverKop += sign * ownTurnoverKop;
+      ownRow.vatKop += sign * ownVatKop;
+      ownRow.receiptCount += 1;
+      ownRow.guestCount += 1;
+      ownVatTotalKop += sign * ownVatKop;
+    }
 
-    const ownRow = ensureVatRow(OWN_VAT_RATE);
-    ownRow.turnoverKop += sign * ownTurnoverKop;
-    ownRow.vatKop += sign * ownVatKop;
-    ownRow.receiptCount += 1;
-    ownRow.guestCount += 1;
+    fullTurnoverKop += sign * mainTotalKop;
 
-    payment.totalKop += sign * ownTurnoverKop;
-    payment.cashKop += sign * Math.round(num(row.cash_kop) * ownRatio);
-    payment.electronicKop += sign * Math.round(num(row.electronic_kop) * ownRatio);
+    payment.totalKop += sign * mainTotalKop;
+    payment.cashKop += sign * Math.round(num(row.cash_kop) * mainRatio);
+    payment.electronicKop += sign * Math.round(num(row.electronic_kop) * mainRatio);
     const otherRaw = num(row.prepaid_kop) + num(row.postpaid_kop) + num(row.counterclaims_kop);
-    payment.otherKop += sign * Math.round(otherRaw * ownRatio);
+    payment.otherKop += sign * Math.round(otherRaw * mainRatio);
 
     if (template.categoriesMode === 'payment') {
       if (type === 'Income') {
-        const cashPart = Math.round(num(row.cash_kop) * ownRatio);
-        const electronicPart = Math.round(num(row.electronic_kop) * ownRatio);
+        const cashPart = Math.round(num(row.cash_kop) * mainRatio);
+        const electronicPart = Math.round(num(row.electronic_kop) * mainRatio);
         paymentCategories.cash.turnoverKop += cashPart;
         paymentCategories.electronic.turnoverKop += electronicPart;
         const cashCounted = electronicPart > cashPart;
@@ -341,13 +348,13 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
         target.receiptCount += 1;
         target.guestCount += 1;
       } else {
-        paymentCategories.returns.turnoverKop += ownTurnoverKop;
+        paymentCategories.returns.turnoverKop += mainTotalKop;
         paymentCategories.returns.receiptCount += 1;
         paymentCategories.returns.guestCount += 1;
       }
     } else if (template.categoriesMode === 'kkt') {
       const category = ensureCategory(deriveKktCategory(row));
-      category.turnoverKop += sign * ownTurnoverKop;
+      category.turnoverKop += sign * mainTotalKop;
       category.receiptCount += 1;
       category.guestCount += 1;
     }
@@ -357,12 +364,11 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
   }
 
   const resultVatRows = template.vatRates.map((rate) => ensureVatRow(rate));
-  const dataVatRows = [...vatRows.values()];
   const vatTotals = {
-    turnoverKop: dataVatRows.reduce((sum, row) => sum + row.turnoverKop, 0),
-    vatKop: dataVatRows.reduce((sum, row) => sum + row.vatKop, 0),
-    receiptCount: dataVatRows.reduce((sum, row) => sum + row.receiptCount, 0),
-    guestCount: dataVatRows.reduce((sum, row) => sum + row.guestCount, 0)
+    turnoverKop: fullTurnoverKop,
+    vatKop: ownVatTotalKop,
+    receiptCount: totalReceiptCount,
+    guestCount: totalGuestCount
   };
 
   const categories =

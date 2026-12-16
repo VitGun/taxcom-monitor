@@ -90,20 +90,20 @@ assertEqual(form1.vatRows[2].turnoverKop, 548499, 'форма 1 оборот 5%'
 assertEqual(form1.vatRows[2].vatKop, 26119, 'форма 1 НДС 5%');
 assertEqual(form1.vatRows[2].receiptCount, 4, 'форма 1 чеки 5%');
 assertEqual(form1.vatRows[2].guestCount, 4, 'форма 1 гости 5%');
-assertEqual(form1.vatTotals.turnoverKop, 548499, 'форма 1 итого товарооборот');
-assertEqual(form1.vatTotals.vatKop, 26119, 'форма 1 итого НДС');
-assertEqual(form1.vatTotals.receiptCount, 4, 'форма 1 итого чеки');
-assertEqual(form1.vatTotals.guestCount, 4, 'форма 1 итого гости');
-assertEqual(form1.paymentForms.totalKop, 548499, 'форма 1 формы оплаты');
-assertEqual(form1.paymentForms.cashKop, 94500, 'форма 1 наличные');
-assertEqual(form1.paymentForms.electronicKop, 453999, 'форма 1 безнал');
+assertEqual(form1.vatTotals.turnoverKop, 4332900, 'форма 1 итого товарооборот по всем чекам');
+assertEqual(form1.vatTotals.vatKop, 26119, 'форма 1 итого НДС только 5%');
+assertEqual(form1.vatTotals.receiptCount, 7, 'форма 1 итого чеки');
+assertEqual(form1.vatTotals.guestCount, 7, 'форма 1 итого гости');
+assertEqual(form1.paymentForms.totalKop, 4332900, 'форма 1 формы оплаты');
+assertEqual(form1.paymentForms.cashKop, 304500, 'форма 1 наличные');
+assertEqual(form1.paymentForms.electronicKop, 4028400, 'форма 1 безнал');
 assertEqual(form1.categories.length, 2, 'форма 1 категории');
 const mobile = form1.categories.find((row) => row.label === 'Мобильная касса');
 const main = form1.categories.find((row) => row.label === 'Основная касса');
 assertEqual(mobile.turnoverKop, 210000, 'мобильная касса');
 assertEqual(mobile.receiptCount, 1, 'мобильная касса чеки');
-assertEqual(main.turnoverKop, 338499, 'основная касса');
-assertEqual(main.receiptCount, 3, 'основная касса чеки');
+assertEqual(main.turnoverKop, 4122900, 'основная касса');
+assertEqual(main.receiptCount, 6, 'основная касса чеки');
 assertEqual(form1.section4, null, 'форма 1 без раздела 4');
 
 const form2 = buildTurnoverReport({ templateId: 'form2', month: '2026-11', rows });
@@ -112,16 +112,20 @@ assertEqual(form2.vatRows.find((row) => row.rate === '20').turnoverKop, 0, 'фо
 assertEqual(form2.vatRows.find((row) => row.rate === '10').turnoverKop, 0, 'форма 2 строка 10% пустая');
 assertEqual(form2.vatRows.find((row) => row.rate === '5').turnoverKop, 548499, 'форма 2 оборот 5%');
 assertEqual(form2.vatRows.find((row) => row.rate === '5').vatKop, 26119, 'форма 2 НДС 5%');
-assertEqual(form2.vatTotals.turnoverKop, 548499, 'форма 2 товарооборот без ВПД и без чужих ставок');
-assertEqual(form2.vatTotals.vatKop, 26119, 'форма 2 итого НДС');
-assertEqual(form2.paymentForms.totalKop, 548499, 'форма 2 итого оплат');
-assertEqual(form2.paymentForms.cashKop, 94500, 'форма 2 наличные');
-assertEqual(form2.paymentForms.electronicKop, 453999, 'форма 2 безналичные');
+assertEqual(form2.vatTotals.turnoverKop, 4282900, 'форма 2 товарооборот по всем чекам без ВПД');
+assertEqual(form2.vatTotals.vatKop, 26119, 'форма 2 итого НДС только 5%');
+assertEqual(form2.vatTotals.receiptCount, 6, 'форма 2 итого чеки');
+assertEqual(form2.vatTotals.guestCount, 6, 'форма 2 итого гости');
+assertEqual(form2.paymentForms.totalKop, 4282900, 'форма 2 итого оплат');
+assertEqual(form2.paymentForms.cashKop, 254500, 'форма 2 наличные');
+assertEqual(form2.paymentForms.electronicKop, 4028400, 'форма 2 безналичные');
 assertEqual(form2.section4.turnoverKop, 50000, 'форма 2 ВПД');
 assertEqual(form2.section4.receiptCount, 1, 'форма 2 чеки ВПД');
 assertEqual(form2.section4.guestCount, 5, 'форма 2 гости ВПД');
-assertEqual(form2.categories.find((row) => row.label === 'Наличные').turnoverKop, 105000, 'наличные');
-assertEqual(form2.categories.find((row) => row.label === 'Безналичные').turnoverKop, 453999, 'безналичные');
+assertEqual(form2.categories.find((row) => row.label === 'Наличные').turnoverKop, 265000, 'наличные');
+assertEqual(form2.categories.find((row) => row.label === 'Наличные').receiptCount, 3, 'наличные чеки');
+assertEqual(form2.categories.find((row) => row.label === 'Безналичные').turnoverKop, 4028400, 'безналичные');
+assertEqual(form2.categories.find((row) => row.label === 'Безналичные').receiptCount, 2, 'безналичные чеки');
 assertEqual(form2.categories.find((row) => row.label === 'Возвраты').turnoverKop, 10500, 'возвраты');
 assertEqual(form2.categories.find((row) => row.label === 'Возвраты').receiptCount, 1, 'возвраты чеки');
 
@@ -141,13 +145,13 @@ assertEqual(
   true,
   'форма 3 строки ставок пустые'
 );
-assertEqual(form3.vatTotals.turnoverKop, 548499, 'форма 3 итого товарооборот');
-assertEqual(form3.vatTotals.vatKop, 26119, 'форма 3 итого НДС');
-assertEqual(form3.vatTotals.receiptCount, 4, 'форма 3 итого чеки');
-assertEqual(form3.vatTotals.guestCount, 4, 'форма 3 итого гости');
-assertEqual(form3.paymentForms.totalKop, 548499, 'форма 3 формы оплаты');
-assertEqual(form3.paymentForms.cashKop, 94500, 'форма 3 наличные');
-assertEqual(form3.paymentForms.electronicKop, 453999, 'форма 3 безнал');
+assertEqual(form3.vatTotals.turnoverKop, 4332900, 'форма 3 итого товарооборот по всем чекам');
+assertEqual(form3.vatTotals.vatKop, 26119, 'форма 3 итого НДС только 5%');
+assertEqual(form3.vatTotals.receiptCount, 7, 'форма 3 итого чеки');
+assertEqual(form3.vatTotals.guestCount, 7, 'форма 3 итого гости');
+assertEqual(form3.paymentForms.totalKop, 4332900, 'форма 3 формы оплаты');
+assertEqual(form3.paymentForms.cashKop, 304500, 'форма 3 наличные');
+assertEqual(form3.paymentForms.electronicKop, 4028400, 'форма 3 безнал');
 assertEqual(form3.paymentForms.otherKop, 0, 'форма 3 прочие');
 assertEqual(form3.categories.length, 0, 'форма 3 категории пустые');
 assertEqual(form3.template.categoriesMode, 'none', 'форма 3 режим категорий');
@@ -172,11 +176,15 @@ const onlyForeign = buildTurnoverReport({
     }
   ]
 });
-assertEqual(onlyForeign.vatTotals.turnoverKop, 0, 'чужие ставки не входят в товарооборот');
-assertEqual(onlyForeign.vatTotals.vatKop, 0, 'чужие ставки не входят в НДС');
-assertEqual(onlyForeign.vatTotals.receiptCount, 0, 'чужие ставки не входят в чеки');
-assertEqual(onlyForeign.paymentForms.totalKop, 0, 'чужие ставки не входят в формы оплаты');
-assertEqual(onlyForeign.categories.find((row) => row.label === 'Наличные').turnoverKop, 0, 'чужие ставки не входят в категории');
+assertEqual(onlyForeign.vatTotals.turnoverKop, 220000, 'оборот входит в итог по всем чекам');
+assertEqual(onlyForeign.vatTotals.vatKop, 0, 'НДС по другим ставкам не засчитывается');
+assertEqual(onlyForeign.vatTotals.receiptCount, 2, 'чеки по другим ставкам входят в итог');
+assertEqual(onlyForeign.vatTotals.guestCount, 2, 'гости по другим ставкам входят в итог');
+assertEqual(onlyForeign.paymentForms.totalKop, 220000, 'формы оплаты по всем чекам');
+assertEqual(onlyForeign.categories.find((row) => row.label === 'Наличные').turnoverKop, 220000, 'категории по всем чекам');
+assertEqual(onlyForeign.categories.find((row) => row.label === 'Наличные').receiptCount, 2, 'чеки в категориях');
+assertEqual(onlyForeign.vatRows.find((row) => row.rate === '5').turnoverKop, 0, 'строка 5% без 5%-операций пустая');
+assertEqual(onlyForeign.vatRows.find((row) => row.rate === '20').turnoverKop, 0, 'строка 20% пустая');
 
 const mixedDoc = buildTurnoverReport({
   templateId: 'form2',
@@ -194,11 +202,13 @@ const mixedDoc = buildTurnoverReport({
   ]
 });
 assertEqual(mixedDoc.vatTotals.vatKop, 11619, 'НДС по документу с 10% и 5% — только 5%');
-assertEqual(mixedDoc.vatTotals.turnoverKop, 243999, 'оборот 5% по полям документа');
+assertEqual(mixedDoc.vatTotals.turnoverKop, 3818400, 'оборот по документу целиком');
+assertEqual(mixedDoc.vatTotals.receiptCount, 1, 'чек в итоге');
 assertEqual(mixedDoc.vatRows.find((row) => row.rate === '10').turnoverKop, 0, 'оборот 10% не показывается');
 assertEqual(mixedDoc.vatRows.find((row) => row.rate === '5').turnoverKop, 243999, 'оборот 5% по полям документа');
 assertEqual(mixedDoc.vatRows.find((row) => row.rate === '5').vatKop, 11619, 'НДС 5% по полям документа');
-assertEqual(mixedDoc.paymentForms.electronicKop, 243999, 'безнал 5% по смешанному чеку');
+assertEqual(mixedDoc.vatRows.find((row) => row.rate === '5').receiptCount, 1, 'чек с 5% в строке 5%');
+assertEqual(mixedDoc.paymentForms.electronicKop, 3818400, 'безнал по смешанному чеку целиком');
 
 const vpdAndOwn = buildTurnoverReport({
   templateId: 'form2',
@@ -217,10 +227,12 @@ const vpdAndOwn = buildTurnoverReport({
 });
 assertEqual(vpdAndOwn.section4.turnoverKop, 50000, 'ВПД в разделе 4');
 assertEqual(vpdAndOwn.section4.guestCount, 2, 'гости ВПД');
-assertEqual(vpdAndOwn.vatTotals.turnoverKop, 105000, 'оборот 5% без ВПД');
+assertEqual(vpdAndOwn.vatTotals.turnoverKop, 105000, 'оборот без ВПД');
 assertEqual(vpdAndOwn.vatTotals.vatKop, 5000, 'НДС 5% без ВПД');
-assertEqual(vpdAndOwn.paymentForms.totalKop, 105000, 'оплаты 5% без ВПД');
-assertEqual(vpdAndOwn.paymentForms.cashKop, 105000, 'наличные 5% без ВПД');
+assertEqual(vpdAndOwn.vatTotals.receiptCount, 1, 'чеки без ВПД');
+assertEqual(vpdAndOwn.paymentForms.totalKop, 105000, 'оплаты без ВПД');
+assertEqual(vpdAndOwn.paymentForms.cashKop, 105000, 'наличные без ВПД');
 assertEqual(vpdAndOwn.vatRows.find((row) => row.rate === '5').receiptCount, 1, 'чек 5% без ВПД');
+assertEqual(vpdAndOwn.vatRows.find((row) => row.rate === '5').turnoverKop, 105000, 'оборот 5% без ВПД');
 
 console.log('turnover-report tests passed');

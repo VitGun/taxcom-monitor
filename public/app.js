@@ -899,7 +899,7 @@ async function renderTurnoverReportPage(query) {
         <button class="btn primary" type="submit" style="align-self:flex-end">Сформировать</button>
         <button class="btn" type="button" data-action="print-turnover" style="align-self:flex-end">Печать</button>
       </form>
-      <div class="small muted" style="margin-top:8px">Расчёт по кассовым чекам за месяц в часовом поясе Asia/Yekaterinburg. Учитывается только 5%-ная часть чеков; если позиции не загружены — по полям НДС документа (nds5/ndsC5). В форме 2 продажи с наименованием «ВПД» исключаются из товарооборота и попадают в раздел 4; в форме 3 строки 20%, 10% и «Без НДС» остаются пустыми, а раздел 2 не заполняется.</div>
+      <div class="small muted" style="margin-top:8px">Расчёт по кассовым чекам за месяц в часовом поясе Asia/Yekaterinburg. Товарооборот (итог и разделы 2–3) считается по всем чекам, а НДС в итоге — только по ставке 5% (по позициям чека; если позиции не загружены — по полям nds5/ndsC5). Строки 20% и 10% остаются пустыми, строка «Без НДС» в Формах 1–2 не показывается; в Форме 3 строки 20%, 10% и «Без НДС» пустые, а раздел 2 не заполняется. В форме 2 продажи с наименованием «ВПД» исключаются из товарооборота и попадают в раздел 4.</div>
     </div>
     <div id="turnover-result" class="section-gap"></div>`;
   const kktMenu = document.getElementById('turn-kkt-menu');
@@ -1203,13 +1203,17 @@ async function generateMobileReport() {
 function renderMobileResult(report) {
   const box = document.getElementById('mobile-result');
   if (!box) return;
+  const hasReturns =
+    report.rows.some((row) => Number(row.returnCount || 0) > 0) ||
+    Number(report.totals.returnCount || 0) > 0;
+  const returnsCell = (value) => (hasReturns ? `<td class="num">${value}</td>` : '');
   const rowsHtml = report.rows.length
     ? report.rows.map((row) => `<tr>
         <td>${esc(row.cashier)}</td>
         <td class="num">${row.incomeCount}</td>
-        <td class="num">${row.returnCount}</td>
+        ${returnsCell(row.returnCount)}
       </tr>`).join('')
-    : `<tr><td colspan="3" class="center">Нет данных</td></tr>`;
+    : `<tr><td colspan="${hasReturns ? 3 : 2}" class="center">Нет данных</td></tr>`;
   const party = (item) => `<div class="mobile-party">
       <div class="mobile-party-label">${esc(item.label)}</div>
       <div class="mobile-party-name">${esc(item.name)}</div>
@@ -1228,20 +1232,24 @@ function renderMobileResult(report) {
       <div class="mobile-subtitle">${esc(report.template.contract)}</div>
       <div class="mobile-period">${esc(report.periodLabel)}</div>
       <table class="mobile-table">
-        <colgroup><col style="width:62%"><col style="width:19%"><col style="width:19%"></colgroup>
+        <colgroup>${
+          hasReturns
+            ? '<col style="width:62%"><col style="width:19%"><col style="width:19%">'
+            : '<col style="width:62%"><col style="width:38%">'
+        }</colgroup>
         <thead>
           <tr>
             <th rowspan="2">ФИО оператора (кассира)</th>
-            <th colspan="2">Количество транзакций</th>
+            <th colspan="${hasReturns ? 2 : 1}">Количество транзакций</th>
           </tr>
           <tr>
             <th>Приход</th>
-            <th>Возвраты</th>
+            ${hasReturns ? '<th>Возвраты</th>' : ''}
           </tr>
         </thead>
         <tbody>
           ${rowsHtml}
-          <tr class="total-row"><td>Общий итог</td><td class="num">${report.totals.incomeCount}</td><td class="num">${report.totals.returnCount}</td></tr>
+          <tr class="total-row"><td>Общий итог</td><td class="num">${report.totals.incomeCount}</td>${returnsCell(report.totals.returnCount)}</tr>
         </tbody>
       </table>
       <div class="mobile-parties">
