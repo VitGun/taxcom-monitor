@@ -6,6 +6,9 @@ const modalBody = document.getElementById('receipt-modal-body');
 const toastEl = document.getElementById('toast');
 
 const state = {
+  user: null,
+  roleLabel: '',
+  roleLabels: {},
   kktCache: null,
   receipts: { offset: 0, limit: 50, filters: {}, selected: new Set(), pageIds: [] },
   report: { kktId: null, from: '', to: '', result: null },
@@ -13,6 +16,42 @@ const state = {
   syncBusy: false,
   modalReceiptId: null
 };
+
+function hasRole(...roles) {
+  return Boolean(state.user && roles.includes(state.user.role));
+}
+
+function canSendReceipts() {
+  return hasRole('admin', 'accountant');
+}
+
+function showLogin() {
+  state.user = null;
+  document.getElementById('app-shell').hidden = true;
+  document.getElementById('login-screen').hidden = false;
+  const errorBox = document.getElementById('login-error');
+  if (errorBox) errorBox.hidden = true;
+  const input = document.getElementById('login-user');
+  if (input) input.focus();
+}
+
+function showApp() {
+  document.getElementById('login-screen').hidden = true;
+  document.getElementById('app-shell').hidden = false;
+}
+
+function applyRoleUi() {
+  document.querySelectorAll('.nav a[data-roles]').forEach((link) => {
+    const roles = link.dataset.roles.split(',').map((role) => role.trim());
+    link.hidden = !hasRole(...roles);
+  });
+  const syncBtn = document.getElementById('sync-all-btn');
+  if (syncBtn) syncBtn.hidden = !hasRole('admin');
+  const userEl = document.getElementById('current-user');
+  if (userEl && state.user) {
+    userEl.textContent = `${state.user.displayName || state.user.login} · ${state.roleLabel || state.roleLabels[state.user.role] || state.user.role}`;
+  }
+}
 
 const STATE_LABELS = {
   Active: 'Подключена',
@@ -153,6 +192,7 @@ async function api(path, options = {}) {
     const error = new Error(payload?.error || `Ошибка ${response.status}`);
     error.status = response.status;
     error.payload = payload;
+    if (response.status === 401 && path !== '/api/login' && path !== '/api/me') showLogin();
     throw error;
   }
   return payload;
@@ -218,14 +258,20 @@ async function renderRoute() {
       setActiveNav('receipts');
       await renderReceiptsPage(query);
     } else if (route === 'reports') {
+      if (!hasRole('admin', 'accountant')) throw new Error('Недостаточно прав для раздела «Отчёты»');
       setActiveNav('reports');
       await renderReportsPage(query);
     } else if (route === 'alerts') {
       setActiveNav('alerts');
       await renderAlertsPage();
     } else if (route === 'settings') {
+      if (!hasRole('admin')) throw new Error('Недостаточно прав для раздела «Настройки»');
       setActiveNav('settings');
       await renderSettingsPage();
+    } else if (route === 'users') {
+      if (!hasRole('admin')) throw new Error('Недостаточно прав для раздела «Пользователи»');
+      setActiveNav('users');
+      await renderUsersPage();
     } else {
       setActiveNav('');
       setHeader('Страница', 'Не найдено');
@@ -306,7 +352,7 @@ async function renderDashboard() {
           <div class="small muted">Последний запуск</div>
           <div class="strong" style="margin:4px 0 8px">${last ? `${fmtDate(last.finishedAt || last.startedAt)} · ${esc(last.status)}` : 'ещё не запускалась'}</div>
           ${last?.stats ? `<div class="small muted">ККТ: ${last.stats.kktSynced || 0} из ${last.stats.kktDiscovered || 0} · смен: ${last.stats.shifts || 0} · документов: ${last.stats.documents || 0}</div>` : ''}
-          <div style="margin-top:12px"><button class="btn primary small" data-action="sync-all">Запустить синхронизацию</button></div>
+          ${hasRole('admin') ? '<div style="margin-top:12px"><button class="btn primary small" data-action="sync-all">Запустить синхронизацию</button></div>' : ''}
           <div class="small muted" style="margin-top:10px">Почта: ${dashboard.smtpConfigured ? 'SMTP настроен' : 'SMTP не настроен (только журнал)'}${dashboard.lastEmail ? ` · последнее письмо: ${esc(dashboard.lastEmail.status)} ${fmtDate(dashboard.lastEmail.createdAt)}` : ''}</div>
         </section>
       </div>
@@ -324,8 +370,8 @@ async function renderKktList() {
       <div class="card-head">
         <div><h2 class="card-title">ККТ в мониторинге</h2><div class="card-sub">Всего ${items.length} · данные обновляются из ОФД Такском</div></div>
         <div class="toolbar">
-          <div class="field" style="min-width:260px"><label for="kkt-search">Поиск</label><input id="kkt-search" type="text" placeholder="Название, РНМ, заводской номер, ФН"></div>
-          <button class="btn" data-action="sync-all">Синхронизировать</button>
+          <div class="field" style="min-width:260px"><label for="kkt-search">Поиск</label>          <input id="kkt-search" type="text" placeholder="Название, РНМ, заводской номер, ФН"></div>
+          ${hasRole('admin') ? '<button class="btn" data-action="sync-all">Синхронизировать</button>' : ''}
         </div>
       </div>
       <div class="table-wrap">
@@ -365,7 +411,7 @@ function renderKktRows(items) {
       <td>${k.openAlerts ? `<span class="badge ${k.problemIndicator === 'Problem' ? 'bad' : 'warn'}">${k.openAlerts}</span>` : `<span class="badge good">0</span>`}</td>
       <td class="nowrap">
         <a class="btn small" href="#/kkt/${k.id}">Открыть</a>
-        <button class="btn small" data-action="sync-kkt" data-id="${k.id}" title="Загрузить смены и чеки за последние 7 дней">Обновить</button>
+        ${hasRole('admin') ? `<button class="btn small" data-action="sync-kkt" data-id="${k.id}" title="Загрузить смены и чеки за последние 7 дней">Обновить</button>` : ''}
       </td>
     </tr>`
     )
@@ -387,8 +433,8 @@ async function renderKktDetail(id) {
         </div>
         <div class="toolbar">
           <a class="btn" href="#/receipts?kktId=${k.id}">Чеки ККТ</a>
-          <a class="btn" href="#/reports?kkt=${k.id}">Отчёт</a>
-          <button class="btn primary" data-action="sync-kkt" data-id="${k.id}">Синхронизировать ККТ</button>
+          ${hasRole('admin', 'accountant') ? `<a class="btn" href="#/reports?kkt=${k.id}">Отчёт</a>` : ''}
+          ${hasRole('admin') ? `<button class="btn primary" data-action="sync-kkt" data-id="${k.id}">Синхронизировать ККТ</button>` : ''}
         </div>
       </div>
       ${k.lastSyncError ? `<div class="notice bad section-gap"><strong>Ошибка синхронизации:</strong> ${esc(k.lastSyncError)}</div>` : ''}
@@ -411,7 +457,7 @@ async function renderKktDetail(id) {
     <div class="grid two section-gap">
       <section class="card">
         <div class="card-head"><div><h2 class="card-title">Последние чеки</h2><div class="card-sub">Нажмите на чек, чтобы открыть человекочитаемый вид</div></div><a class="btn small" href="#/receipts?kktId=${k.id}">Все чеки</a></div>
-        ${data.lastReceipts.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Дата</th><th>Смена</th><th>Кассир</th><th>Тип</th><th class="num">Сумма</th></tr></thead><tbody>${data.lastReceipts.map((r) => `<tr class="row-link" data-action="open-receipt" data-id="${r.id}"><td>${fmtDate(r.datetime)}<div class="cell-sub">ФД ${r.fdNumber}</div></td><td>${r.shiftNumber ?? '—'}</td><td>${esc(r.cashier || '—')}</td><td>${esc(r.docTypeLabel)}${r.isError ? ` <span class="badge warn">${esc(r.errorReason || 'внимание')}</span>` : ''}</td><td class="num strong">${fmtMoney(r.totalKop)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty"><strong>Чеков пока нет</strong><span>Нажмите «Синхронизировать ККТ», чтобы загрузить смены и документы.</span></div>`}
+        ${data.lastReceipts.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Дата</th><th>Смена</th><th>Чек №</th><th>Кассир</th><th>Тип</th><th class="num">Сумма</th></tr></thead><tbody>${data.lastReceipts.map((r) => `<tr class="row-link" data-action="open-receipt" data-id="${r.id}"><td>${fmtDate(r.datetime)}<div class="cell-sub">ФД ${r.fdNumber}</div></td><td>${r.shiftNumber ?? '—'}</td><td>${r.numberInShift ?? '—'}</td><td>${esc(r.cashier || '—')}</td><td>${esc(r.docTypeLabel)}${r.isError ? ` <span class="badge warn">${esc(r.errorReason || 'внимание')}</span>` : ''}</td><td class="num strong">${fmtMoney(r.totalKop)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty"><strong>Чеков пока нет</strong><span>Нажмите «Синхронизировать ККТ», чтобы загрузить смены и документы.</span></div>`}
       </section>
       <section class="card">
         <div class="card-head"><div><h2 class="card-title">Открытые предупреждения</h2></div></div>
@@ -433,6 +479,8 @@ function receiptsQueryFromState() {
   if (f.from) params.set('from', f.from);
   if (f.to) params.set('to', f.to);
   if (f.type) params.set('type', f.type);
+  if (f.numberInShift) params.set('numberInShift', f.numberInShift);
+  if (f.amount) params.set('amount', f.amount);
   if (f.search) params.set('search', f.search);
   if (f.onlyErrors) params.set('onlyErrors', '1');
   params.set('limit', String(state.receipts.limit));
@@ -450,6 +498,8 @@ async function renderReceiptsPage(query) {
     from: period.from,
     to: period.to,
     type: '',
+    numberInShift: '',
+    amount: '',
     search: '',
     onlyErrors: false
   };
@@ -465,7 +515,9 @@ async function renderReceiptsPage(query) {
         <div class="field"><label for="rf-from">С даты</label><input id="rf-from" type="date" value="${filters.from}"></div>
         <div class="field"><label for="rf-to">По дату</label><input id="rf-to" type="date" value="${filters.to}"></div>
         <div class="field"><label for="rf-type">Тип</label><select id="rf-type"><option value="">Все документы-чеки</option><option value="3">Кассовый чек</option><option value="4">БСО</option><option value="31">Чек коррекции</option><option value="41">БСО коррекции</option></select></div>
-        <div class="field grow"><label for="rf-search">Поиск</label><input id="rf-search" type="text" placeholder="Кассир, ФД, название ККТ"></div>
+        <div class="field"><label for="rf-number">Чек № в смене</label><input id="rf-number" type="number" min="0" step="1" placeholder="например 3"></div>
+        <div class="field"><label for="rf-amount">Сумма, ₽</label><input id="rf-amount" type="text" placeholder="например 1234,56"></div>
+        <div class="field grow"><label for="rf-search">Поиск по тексту</label><input id="rf-search" type="text" placeholder="Позиция чека, кассир, ФД, название ККТ"></div>
         <label class="check" style="padding-bottom:8px"><input id="rf-errors" type="checkbox"> Только требующие внимания</label>
         <button class="btn primary" type="submit">Найти</button>
       </form>
@@ -478,6 +530,8 @@ async function renderReceiptsPage(query) {
       from: document.getElementById('rf-from').value,
       to: document.getElementById('rf-to').value,
       type: document.getElementById('rf-type').value,
+      numberInShift: document.getElementById('rf-number').value.trim(),
+      amount: document.getElementById('rf-amount').value.trim(),
       search: document.getElementById('rf-search').value.trim(),
       onlyErrors: document.getElementById('rf-errors').checked
     };
@@ -503,7 +557,8 @@ async function loadReceipts() {
     state.receipts.pageIds = data.items.map((r) => r.id);
     const selected = state.receipts.selected;
     const allSelected = data.items.length > 0 && data.items.every((r) => selected.has(r.id));
-    box.innerHTML = `<div class="selection-bar no-print">
+    const canSend = canSendReceipts();
+    box.innerHTML = `${canSend ? `<div class="selection-bar no-print">
         <div class="toolbar">
           <span class="small"><strong>Выбрано: <span id="selected-receipts-count">${selected.size}</span></strong></span>
           <button class="btn small" data-action="select-all-receipts">Выбрать все на странице</button>
@@ -513,14 +568,15 @@ async function loadReceipts() {
           <input id="receipts-email-to" type="text" placeholder="Email получателей через запятую (пусто — из настроек)">
           <button class="btn primary small" data-action="send-receipts-email" id="send-receipts-email-btn" ${selected.size ? '' : 'disabled'}>Отправить PDF на email</button>
         </div>
-      </div>
+      </div>` : ''}
       <div class="table-wrap"><table class="data">
-      <thead><tr><th><input type="checkbox" id="receipts-check-all" aria-label="Выбрать все на странице" ${allSelected ? 'checked' : ''}></th><th>Дата</th><th>ККТ</th><th>Смена</th><th>Кассир</th><th>Тип</th><th class="num">Сумма</th><th>Оплата</th></tr></thead>
+      <thead><tr>${canSend ? `<th><input type="checkbox" id="receipts-check-all" aria-label="Выбрать все на странице" ${allSelected ? 'checked' : ''}></th>` : ''}<th>Дата</th><th>ККТ</th><th>Смена</th><th>Чек №</th><th>Кассир</th><th>Тип</th><th class="num">Сумма</th><th>Оплата</th></tr></thead>
       <tbody>${data.items.map((r) => `<tr class="row-link" data-action="open-receipt" data-id="${r.id}">
-        <td><input type="checkbox" class="receipt-check" data-receipt-id="${r.id}" ${selected.has(r.id) ? 'checked' : ''} aria-label="Выбрать чек ${r.fdNumber}"></td>
+        ${canSend ? `<td><input type="checkbox" class="receipt-check" data-receipt-id="${r.id}" ${selected.has(r.id) ? 'checked' : ''} aria-label="Выбрать чек ${r.fdNumber}"></td>` : ''}
         <td><div class="cell-main">${fmtDate(r.datetime)}</div><div class="cell-sub">ФД ${r.fdNumber}${r.fpd ? ` · ФПД ${esc(r.fpd)}` : ''}</div></td>
         <td>${esc(r.kktName || '')}<div class="cell-sub">${esc(r.kktRegNumber || '')}</div></td>
         <td>${r.shiftNumber ?? '—'}</td>
+        <td class="strong">${r.numberInShift ?? '—'}</td>
         <td>${esc(r.cashier || '—')}</td>
         <td>${esc(r.docTypeLabel)}<div class="cell-sub">${esc(r.accountingLabel || '')}${r.isError ? ` · <span style="color:#b45309">${esc(r.errorReason || 'внимание')}</span>` : ''}</div></td>
         <td class="num strong">${fmtMoney(r.totalKop)}</td>
@@ -649,10 +705,10 @@ function renderReceiptModal(data) {
     <div class="no-print" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px;padding-right:36px">
       <div><div class="eyebrow">Чек · ${esc(r.docTypeLabel)}</div><div class="small muted">${esc(data.kkt?.name || '')} · ${esc(data.kkt?.regNumber || '')} · сумма ${fmtMoney(r.totalKop)}</div></div>
       <div class="receipt-modal-actions">
-        <input id="receipt-email-to" type="text" placeholder="Email (пусто — из настроек)">
-        <button class="btn small primary" data-action="send-receipt-email" data-id="${r.id}">Отправить PDF</button>
+        ${canSendReceipts() ? `<input id="receipt-email-to" type="text" placeholder="Email (пусто — из настроек)">
+        <button class="btn small primary" data-action="send-receipt-email" data-id="${r.id}">Отправить PDF</button>` : ''}
         <a class="btn small" href="/api/receipts/${r.id}/pdf">Скачать PDF</a>
-        <button class="btn small" data-action="reload-receipt" data-id="${r.id}">Загрузить из ОФД</button>
+        ${canSendReceipts() ? `<button class="btn small" data-action="reload-receipt" data-id="${r.id}">Загрузить из ОФД</button>` : ''}
         <button class="btn small" data-action="print-receipt">Печать</button>
       </div>
     </div>
@@ -688,7 +744,7 @@ async function renderReportsPage(query) {
         <div class="field"><label for="rep-to">По дату</label><input id="rep-to" type="date" value="${period.to}"></div>
         <div class="field" style="min-width:auto"><label>Период</label><div class="toolbar" style="gap:5px"><button type="button" class="btn small" data-action="report-preset" data-days="1">Сегодня</button><button type="button" class="btn small" data-action="report-preset" data-days="7">7 дней</button><button type="button" class="btn small" data-action="report-preset" data-days="30">30 дней</button></div></div>
         <button class="btn primary" type="submit">Сформировать</button>
-        <button class="btn" type="button" data-action="report-load-period">Загрузить данные за период</button>
+        ${hasRole('admin') ? '<button class="btn" type="button" data-action="report-load-period">Загрузить данные за период</button>' : ''}
       </form>
     </div>
     <div id="report-result" class="section-gap"></div>`;
@@ -802,7 +858,7 @@ async function renderAlertsPage() {
           <td class="small">${esc(a.details?.value || '')}</td>
           <td class="small">${fmtDate(a.openedAt)}${a.lastNotifiedAt ? `<div class="cell-sub">письмо: ${fmtDate(a.lastNotifiedAt)}</div>` : `<div class="cell-sub">письмо не отправлялось</div>`}</td>
           <td>${a.status === 'open' ? '<span class="badge bad">Открыто</span>' : `<span class="badge good">Закрыто</span><div class="cell-sub">${fmtDate(a.resolvedAt)}</div>`}</td>
-          <td>${a.status === 'open' ? `<button class="btn small" data-action="resolve-alert" data-id="${a.id}">Закрыть</button>` : ''}</td>
+          <td>${a.status === 'open' && canSendReceipts() ? `<button class="btn small" data-action="resolve-alert" data-id="${a.id}">Закрыть</button>` : ''}</td>
         </tr>`).join('')}</tbody>
       </table></div>` : `<div class="empty"><strong>Предупреждений нет</strong><span>${state.alertTab === 'open' ? 'Все ККТ в пределах порогов' : 'Журнал пуст'}</span></div>`}
     </div>`;
@@ -921,6 +977,59 @@ async function renderSettingsPage() {
       toast('Настройки сохранены');
       await refreshChrome();
       await renderSettingsPage();
+    } catch (error) {
+      toast(error.message, true);
+    }
+  });
+}
+
+async function renderUsersPage() {
+  setHeader('Администрирование', 'Пользователи');
+  content.innerHTML = `<div class="loading">Загрузка пользователей…</div>`;
+  const data = await api('/api/users');
+  const roles = data.roles || state.roleLabels || {};
+  const roleOptions = (selected) =>
+    Object.entries(roles)
+      .map(([value, label]) => `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`)
+      .join('');
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-head"><div><h2 class="card-title">Новый пользователь</h2><div class="card-sub">Пароль не короче 6 символов</div></div></div>
+      <form id="user-create-form" class="toolbar">
+        <div class="field grow"><label for="new-user-login">Логин</label><input id="new-user-login" type="text" required autocomplete="off"></div>
+        <div class="field grow"><label for="new-user-name">Имя</label><input id="new-user-name" type="text"></div>
+        <div class="field"><label for="new-user-role">Роль</label><select id="new-user-role">${roleOptions('cashier')}</select></div>
+        <div class="field"><label for="new-user-pass">Пароль</label><input id="new-user-pass" type="password" required autocomplete="new-password"></div>
+        <button class="btn primary" type="submit" style="align-self:end">Создать</button>
+      </form>
+    </div>
+    <div class="card flush section-gap">
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>Логин</th><th>Имя</th><th>Роль</th><th>Активен</th><th>Новый пароль</th><th></th></tr></thead>
+        <tbody>${data.items.map((u) => `<tr data-user-row data-id="${u.id}">
+          <td class="strong">${esc(u.login)}</td>
+          <td><input class="user-name-input" type="text" value="${esc(u.displayName || '')}"></td>
+          <td><select class="user-role-select">${roleOptions(u.role)}</select></td>
+          <td><label class="check"><input class="user-active-input" type="checkbox" ${u.active ? 'checked' : ''}></label></td>
+          <td><input class="user-pass-input" type="password" placeholder="не менять" autocomplete="new-password"></td>
+          <td class="nowrap"><button class="btn small primary" data-action="save-user">Сохранить</button> <button class="btn small danger" data-action="delete-user">Удалить</button></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+  document.getElementById('user-create-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await api('/api/users', {
+        method: 'POST',
+        body: {
+          login: document.getElementById('new-user-login').value.trim(),
+          displayName: document.getElementById('new-user-name').value.trim(),
+          role: document.getElementById('new-user-role').value,
+          password: document.getElementById('new-user-pass').value
+        }
+      });
+      toast('Пользователь создан');
+      await renderUsersPage();
     } catch (error) {
       toast(error.message, true);
     }
@@ -1050,7 +1159,52 @@ document.addEventListener('click', async (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
   const action = target.dataset.action;
-  if (action === 'sync-all') {
+  if (action === 'logout') {
+    event.preventDefault();
+    try {
+      await api('/api/logout', { method: 'POST', body: {} });
+    } catch {
+      // ignore
+    }
+    state.user = null;
+    closeReceipt();
+    location.hash = '#/';
+    showLogin();
+  } else if (action === 'save-user') {
+    event.preventDefault();
+    const row = target.closest('[data-user-row]');
+    if (!row) return;
+    const body = {
+      displayName: row.querySelector('.user-name-input').value.trim(),
+      role: row.querySelector('.user-role-select').value,
+      active: row.querySelector('.user-active-input').checked
+    };
+    const password = row.querySelector('.user-pass-input').value;
+    if (password) body.password = password;
+    target.disabled = true;
+    try {
+      await api(`/api/users/${row.dataset.id}`, { method: 'PUT', body });
+      toast('Пользователь сохранён');
+      await renderUsersPage();
+    } catch (error) {
+      toast(error.message, true);
+      target.disabled = false;
+    }
+  } else if (action === 'delete-user') {
+    event.preventDefault();
+    const row = target.closest('[data-user-row]');
+    if (!row) return;
+    if (!window.confirm('Удалить пользователя?')) return;
+    target.disabled = true;
+    try {
+      await api(`/api/users/${row.dataset.id}`, { method: 'DELETE' });
+      toast('Пользователь удалён');
+      await renderUsersPage();
+    } catch (error) {
+      toast(error.message, true);
+      target.disabled = false;
+    }
+  } else if (action === 'sync-all') {
     event.preventDefault();
     await syncAll();
   } else if (action === 'sync-kkt') {
@@ -1189,6 +1343,42 @@ let initialized = false;
 async function initApp() {
   if (initialized) return;
   initialized = true;
+  const loginForm = document.getElementById('login-form');
+  loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const errorBox = document.getElementById('login-error');
+    errorBox.hidden = true;
+    try {
+      const res = await api('/api/login', {
+        method: 'POST',
+        body: {
+          login: document.getElementById('login-user').value.trim(),
+          password: document.getElementById('login-pass').value
+        }
+      });
+      state.user = res.user;
+      state.roleLabel = res.roleLabel || '';
+      document.getElementById('login-pass').value = '';
+      showApp();
+      applyRoleUi();
+      await refreshChrome();
+      await renderRoute();
+    } catch (error) {
+      errorBox.textContent = error.message;
+      errorBox.hidden = false;
+    }
+  });
+  try {
+    const me = await api('/api/me');
+    state.user = me.user;
+    state.roleLabel = me.roleLabel || '';
+    state.roleLabels = me.roles || {};
+  } catch {
+    showLogin();
+    return;
+  }
+  showApp();
+  applyRoleUi();
   await refreshChrome();
   await renderRoute();
 }

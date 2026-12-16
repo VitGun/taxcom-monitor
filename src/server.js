@@ -12,6 +12,8 @@ const { sendTestEmail, sendReceiptsEmail, normalizeRecipients } = require('./mai
 const { buildReceiptPdf, receiptPdfFilename } = require('./receipt-pdf');
 const { TaxcomClient, TaxcomError } = require('./taxcom');
 const queries = require('./queries');
+const auth = require('./auth');
+const users = require('./users');
 
 const publicDir = path.join(config.rootDir, 'public');
 const mimeTypes = {
@@ -82,7 +84,7 @@ function timingSafeEqualText(a, b) {
 }
 
 function checkBasicAuth(req) {
-  if (!config.appPassword) return true;
+  if (!config.appPassword) return false;
   const header = req.headers.authorization || '';
   if (!header.startsWith('Basic ')) return false;
   let decoded = '';
@@ -96,6 +98,15 @@ function checkBasicAuth(req) {
   const user = decoded.slice(0, index);
   const password = decoded.slice(index + 1);
   return timingSafeEqualText(user, config.appUser || 'admin') && timingSafeEqualText(password, config.appPassword);
+}
+
+function requireRole(req, res, roles) {
+  const role = req.user?.role;
+  if (!role || !roles.includes(role)) {
+    sendJson(res, 403, { error: 'Недостаточно прав для этого действия' });
+    return false;
+  }
+  return true;
 }
 
 function parseDateBound(value, endOfDay = false) {
@@ -259,6 +270,56 @@ function startScheduler() {
 async function handleApi(req, res, url) {
   const method = req.method || 'GET';
   const pathname = url.pathname;
+
+  if (method === 'POST' && pathname === '/api/login') {
+    const body = await readBody(req);
+    const user = await auth.authenticateUser(body.login, body.password);
+    if (!user) {
+      return sendJson(res, 401, { error: 'Неверный логин или пароль' });
+    }
+    await auth.createSession(res, user.id);
+    return sendJson(res, 200, { user, roleLabel: auth.ROLE_LABELS[user.role] || user.role });
+  }
+
+  if (method === 'POST' && pathname === '/api/logout') {
+    await auth.destroySession(req, res);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (method === 'GET' && pathname === '/api/me') {
+    return sendJson(res, 200, {
+      user: req.user,
+      roleLabel: auth.ROLE_LABELS[req.user.role] || req.user.role,
+      roles: auth.ROLE_LABELS
+    });
+  }
+
+  if (pathname === '/api/users' || pathname.startsWith('/api/users/')) {
+    if (!requireRole(req, res, ['admin'])) return;
+    if (method === 'GET' && pathname === '/api/users') {
+      return sendJson(res, 200, { items: await users.listUsers(), roles: auth.ROLE_LABELS });
+    }
+    let userMatch = pathname.match(/^\/api\/users\/(\d+)$/);
+    if (method === 'PUT' && userMatch) {
+      const updated = await users.updateUser(Number(userMatch[1]), await readBody(req));
+      if (!updated) return sendJson(res, 404, { error: 'Пользователь не найден' });
+      return sendJson(res, 200, { user: updated });
+    }
+    if (method === 'DELETE' && userMatch) {
+      if (req.user.id && Number(userMatch[1]) === Number(req.user.id)) {
+        return sendJson(res, 400, { error: 'Нельзя удалить текущего пользователя' });
+      }
+      const deleted = await users.deleteUser(Number(userMatch[1]));
+      if (!deleted) return sendJson(res, 404, { error: 'Пользователь не найден' });
+      return sendJson(res, 200, { ok: true });
+    }
+    if (method === 'POST' && pathname === '/api/users') {
+      const created = await users.createUser(await readBody(req));
+      return sendJson(res, 201, { user: created });
+    }
+    return sendJson(res, 405, { error: 'Метод API не найден' });
+  }
+
   if (method === 'GET' && pathname === '/api/health') {
     let database = 'ok';
     try {
@@ -296,6 +357,7 @@ async function handleApi(req, res, url) {
 
   match = pathname.match(/^\/api\/kkt\/(\d+)\/sync$/);
   if (method === 'POST' && match) {
+    if (!requireRole(req, res, ['admin'])) return;
     const body = await readBody(req);
     const id = Number(match[1]);
     const from = body.from ? parseDateBound(body.from, false) : null;
@@ -306,6 +368,7 @@ async function handleApi(req, res, url) {
   }
 
   if (method === 'POST' && pathname === '/api/sync') {
+    if (!requireRole(req, res, ['admin'])) return;
     const body = await readBody(req);
     const from = body.from ? parseDateBound(body.from, false) : null;
     const to = body.to ? parseDateBound(body.to, true) : null;
@@ -316,6 +379,7 @@ async function handleApi(req, res, url) {
 
   match = pathname.match(/^\/api\/kkt\/(\d+)\/report$/);
   if (method === 'GET' && match) {
+    if (!requireRole(req, res, ['admin', 'accountant'])) return;
     const { from, to } = reportPeriod(url.searchParams);
     const report = await queries.getReport(Number(match[1]), from, to);
     if (!report) return sendJson(res, 404, { error: 'ККТ не найдена' });
@@ -324,6 +388,7 @@ async function handleApi(req, res, url) {
 
   match = pathname.match(/^\/api\/kkt\/(\d+)\/report\.csv$/);
   if (method === 'GET' && match) {
+    if (!requireRole(req, res, ['admin', 'accountant'])) return;
     const { from, to } = reportPeriod(url.searchParams);
     const report = await queries.getReport(Number(match[1]), from, to);
     if (!report) return sendJson(res, 404, { error: 'ККТ не найдена' });
@@ -353,6 +418,8 @@ async function handleApi(req, res, url) {
       to,
       type: q.get('type') || undefined,
       cashier: q.get('cashier') || undefined,
+      numberInShift: q.get('numberInShift') || undefined,
+      amountKop: queries.parseAmountKopecks(q.get('amount')),
       onlyErrors: q.get('onlyErrors') === '1' || q.get('onlyErrors') === 'true',
       search: q.get('search') || undefined,
       limit: q.get('limit') || 50,
@@ -377,6 +444,7 @@ async function handleApi(req, res, url) {
   }
 
   if (method === 'POST' && pathname === '/api/receipts/send-email') {
+    if (!requireRole(req, res, ['admin', 'accountant'])) return;
     const body = await readBody(req);
     const ids = Array.isArray(body.ids)
       ? [...new Set(body.ids.map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0))]
@@ -439,6 +507,7 @@ async function handleApi(req, res, url) {
 
   match = pathname.match(/^\/api\/receipts\/(\d+)\/reload$/);
   if (method === 'POST' && match) {
+    if (!requireRole(req, res, ['admin', 'accountant'])) return;
     const result = await queries.retryReceiptInfo(Number(match[1]));
     if (!result) return sendJson(res, 404, { error: 'Чек не найден' });
     return sendJson(res, 200, result);
@@ -451,16 +520,19 @@ async function handleApi(req, res, url) {
 
   match = pathname.match(/^\/api\/alerts\/(\d+)\/resolve$/);
   if (method === 'POST' && match) {
+    if (!requireRole(req, res, ['admin', 'accountant'])) return;
     const row = await queries.resolveAlert(Number(match[1]));
     if (!row) return sendJson(res, 404, { error: 'Открытое предупреждение не найдено' });
     return sendJson(res, 200, { ok: true });
   }
 
   if (method === 'GET' && pathname === '/api/settings') {
+    if (!requireRole(req, res, ['admin'])) return;
     return sendJson(res, 200, await queries.getSettingsView());
   }
 
   if (method === 'PUT' && pathname === '/api/settings') {
+    if (!requireRole(req, res, ['admin'])) return;
     const body = await readBody(req);
     const updated = await queries.updateSettings(body);
     const evaluated = await evaluateAlerts();
@@ -468,6 +540,7 @@ async function handleApi(req, res, url) {
   }
 
   if (method === 'POST' && pathname === '/api/settings/test-email') {
+    if (!requireRole(req, res, ['admin'])) return;
     const body = await readBody(req);
     let recipients = null;
     if (body.to) {
@@ -487,14 +560,17 @@ async function handleApi(req, res, url) {
   }
 
   if (method === 'GET' && pathname === '/api/sync-runs') {
+    if (!requireRole(req, res, ['admin', 'accountant'])) return;
     return sendJson(res, 200, { items: await queries.listSyncRuns(30) });
   }
 
   if (method === 'GET' && pathname === '/api/email-log') {
+    if (!requireRole(req, res, ['admin', 'accountant'])) return;
     return sendJson(res, 200, { items: await queries.listEmailLog(30) });
   }
 
   if (method === 'POST' && pathname === '/api/test-taxcom') {
+    if (!requireRole(req, res, ['admin'])) return;
     const client = new TaxcomClient();
     const payload = await client.getAccounts();
     return sendJson(res, 200, { ok: true, accounts: payload });
@@ -519,12 +595,23 @@ async function requestHandler(req, res) {
   }
 
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  if (url.pathname.startsWith('/api/') && url.pathname !== '/api/health' && !checkBasicAuth(req)) {
-    res.writeHead(401, {
-      'WWW-Authenticate': 'Basic realm="Taxcom Monitoring", charset="UTF-8"',
-      'Content-Type': 'application/json; charset=utf-8'
-    });
-    return res.end(JSON.stringify({ error: 'Требуется авторизация' }));
+  if (url.pathname.startsWith('/api/')) {
+    const isPublic = url.pathname === '/api/health' || (req.method === 'POST' && url.pathname === '/api/login');
+    if (!isPublic) {
+      let user = null;
+      try {
+        user = await auth.getSessionUser(req);
+      } catch {
+        user = null;
+      }
+      if (!user && checkBasicAuth(req)) {
+        user = { id: null, login: config.appUser || 'admin', displayName: 'Администратор', role: 'admin' };
+      }
+      if (!user) {
+        return sendJson(res, 401, { error: 'Требуется авторизация', authRequired: true });
+      }
+      req.user = user;
+    }
   }
 
   try {
@@ -561,6 +648,16 @@ async function requestHandler(req, res) {
 
 async function start() {
   await db.runMigrations();
+  try {
+    const created = await auth.ensureBootstrapAdmin();
+    if (created) console.log(`[auth] создан администратор ${config.appUser || 'admin'}`);
+  } catch (error) {
+    console.error('[auth] не удалось создать администратора:', error.message || error);
+  }
+  const cleanupTimer = setInterval(() => {
+    db.query('DELETE FROM sessions WHERE expires_at < now()').catch(() => {});
+  }, 60 * 60 * 1000);
+  cleanupTimer.unref();
   const server = http.createServer((req, res) => {
     requestHandler(req, res).catch((error) => {
       console.error('Unhandled request error:', error);

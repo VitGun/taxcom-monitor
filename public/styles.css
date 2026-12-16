@@ -22,6 +22,18 @@
 
 * { box-sizing: border-box; }
 
+.login-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(145deg, #e8eef8 0%, #f3f5f9 55%, #e3f0fb 100%);
+}
+.login-screen[hidden] { display: none; }
+.login-card { width: min(380px, 100%); display: grid; gap: 14px; padding: 26px; }
+.login-title { margin: 0; font-size: 21px; letter-spacing: -.02em; }
+.login-card .brand-mark { justify-self: center; }
+
 html, body {
   margin: 0;
   min-height: 100%;

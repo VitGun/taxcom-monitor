@@ -17,6 +17,20 @@ function num(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
+function parseAmountKopecks(value) {
+  const raw = String(value ?? '').trim().replace(/[\s\u00a0]/g, '').replace(',', '.');
+  if (!raw) return null;
+  if (!/^\d{1,12}(\.\d{1,2})?$/.test(raw)) {
+    throw new Error('Некорректная сумма: укажите число, например 1234,56');
+  }
+  const [rub, kop = ''] = raw.split('.');
+  const total = Number(rub) * 100 + Number((kop + '00').slice(0, 2));
+  if (!Number.isSafeInteger(total)) {
+    throw new Error('Слишком большая сумма');
+  }
+  return total;
+}
+
 function mapKktRow(row) {
   if (!row) return null;
   return {
@@ -327,9 +341,45 @@ async function listReceipts(filters = {}) {
   if (filters.onlyErrors === true || filters.onlyErrors === '1' || filters.onlyErrors === 'true') {
     where.push('d.is_error = true');
   }
+  if (filters.numberInShift !== undefined && filters.numberInShift !== null && filters.numberInShift !== '') {
+    const numberInShift = Number(filters.numberInShift);
+    if (Number.isInteger(numberInShift) && numberInShift >= 0) {
+      params.push(numberInShift);
+      where.push(`d.number_in_shift = $${params.length}`);
+    }
+  }
+  if (filters.amountKop !== undefined && filters.amountKop !== null) {
+    params.push(Number(filters.amountKop));
+    where.push(`d.total_kop = $${params.length}`);
+  }
   if (filters.search) {
-    params.push(`%${String(filters.search).trim()}%`);
-    where.push(`(k.name ILIKE $${params.length} OR k.kkt_reg_number ILIKE $${params.length} OR d.cashier ILIKE $${params.length} OR d.fd_number::text LIKE $${params.length})`);
+    const search = String(filters.search).trim();
+    if (search) {
+      const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+      params.push(pattern);
+      const conditions = [
+        `k.name ILIKE $${params.length}`,
+        `k.kkt_reg_number ILIKE $${params.length}`,
+        `d.cashier ILIKE $${params.length}`,
+        `d.fd_number::text LIKE $${params.length}`,
+        `EXISTS (
+           SELECT 1
+           FROM jsonb_array_elements(
+             CASE
+               WHEN jsonb_typeof(d.document_info->'document'->'1059') = 'array'
+               THEN d.document_info->'document'->'1059'
+               ELSE '[]'::jsonb
+             END
+           ) AS position
+           WHERE COALESCE(position->>'1030', '') ILIKE $${params.length}
+         )`
+      ];
+      if (/^\d+$/.test(search)) {
+        conditions.push(`d.number_in_shift = $${params.length + 1}`);
+        params.push(Number(search));
+      }
+      where.push(`(${conditions.join(' OR ')})`);
+    }
   }
   const whereSql = where.join(' AND ');
   const countResult = await db.query(
@@ -720,6 +770,7 @@ async function updateSettings(payload) {
 }
 
 module.exports = {
+  parseAmountKopecks,
   getDashboard,
   listKkt,
   getKkt,
