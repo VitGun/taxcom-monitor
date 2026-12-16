@@ -343,7 +343,7 @@ async function listReceipts(filters = {}) {
   }
   if (filters.numberInShift !== undefined && filters.numberInShift !== null && filters.numberInShift !== '') {
     const numberInShift = Number(filters.numberInShift);
-    if (Number.isInteger(numberInShift) && numberInShift >= 0) {
+    if (Number.isInteger(numberInShift) && numberInShift >= 0 && numberInShift <= 2147483647) {
       params.push(numberInShift);
       where.push(`d.number_in_shift = $${params.length}`);
     }
@@ -374,7 +374,7 @@ async function listReceipts(filters = {}) {
            WHERE COALESCE(position->>'1030', '') ILIKE $${params.length}
          )`
       ];
-      if (/^\d+$/.test(search)) {
+      if (/^\d+$/.test(search) && Number(search) <= 2147483647) {
         conditions.push(`d.number_in_shift = $${params.length + 1}`);
         params.push(Number(search));
       }
