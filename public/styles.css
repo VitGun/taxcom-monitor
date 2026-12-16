@@ -376,6 +376,35 @@ pre.raw-json { background: #0f172a; color: #dbeafe; padding: 12px; border-radius
 .turnover-date-line { text-align: center; padding-bottom: 2px; }
 .turnover-footnote { margin-top: 22px; font-style: italic; font-size: 11px; line-height: 1.35; }
 
+.mobile-sheet {
+  background: #ffffff;
+  color: #000000;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 28px 34px 30px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+  font-family: Calibri, Arial, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.mobile-title { text-align: center; font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.mobile-subtitle { text-align: center; font-size: 15px; font-weight: 600; }
+.mobile-period { text-align: center; font-size: 15px; font-weight: 600; margin: 2px 0 14px; }
+.mobile-table { width: 100%; border-collapse: collapse; margin: 8px 0 22px; font-size: 14px; }
+.mobile-table th, .mobile-table td { border: 1.5px solid #000000; padding: 4px 9px; vertical-align: middle; }
+.mobile-table th { background: #4f81bd; color: #ffffff; font-weight: 700; text-align: center; }
+.mobile-table td.num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mobile-table td.center { text-align: center; }
+.mobile-table tr.total-row td { font-weight: 700; }
+.mobile-parties { margin-top: 26px; font-size: 15px; }
+.mobile-party { margin-top: 18px; }
+.mobile-party:first-child { margin-top: 0; }
+.mobile-party-label { margin-bottom: 2px; }
+.mobile-party-name { margin-bottom: 4px; }
+.mobile-sign-row { display: grid; grid-template-columns: 260px 1fr; gap: 10px; margin: 22px 0 26px; }
+
 @page {
   size: A4 portrait;
   margin: 14mm 16mm;
@@ -435,4 +464,26 @@ pre.raw-json { background: #0f172a; color: #dbeafe; padding: 12px; border-radius
     -webkit-appearance: none !important;
     margin: 0 !important;
   }
+  .mobile-sheet {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    font-family: Calibri, Arial, "Segoe UI", sans-serif;
+    font-size: 11pt;
+    line-height: 1.25;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .mobile-title { font-size: 14pt; margin-bottom: 2px; }
+  .mobile-subtitle, .mobile-period { font-size: 12pt; }
+  .mobile-period { margin-bottom: 8px; }
+  .mobile-table { font-size: 11pt; margin: 4px 0 10px; table-layout: fixed; }
+  .mobile-table th, .mobile-table td { padding: 3px 7px; }
+  .mobile-table th { background: #4f81bd !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .mobile-parties { margin-top: 14px; font-size: 12pt; }
+  .mobile-party { margin-top: 10px; }
+  .mobile-sign-row { margin: 12px 0 16px; grid-template-columns: 220px 1fr; }
 }

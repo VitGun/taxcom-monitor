@@ -793,12 +793,14 @@ function reportsNav(active) {
     <div class="toolbar">
       <a class="btn ${active === 'kkt' ? 'primary' : ''}" href="#/reports">Отчёт по ККТ (кассиры)</a>
       <a class="btn ${active === 'turnover' ? 'primary' : ''}" href="#/reports?tab=turnover">Товарооборот (аренда)</a>
+      <a class="btn ${active === 'mobile' ? 'primary' : ''}" href="#/reports?tab=mobile">Мобильные кассы</a>
     </div>
   </div>`;
 }
 
 async function renderReportsPage(query) {
   if (query.get('tab') === 'turnover') return renderTurnoverReportPage(query);
+  if (query.get('tab') === 'mobile') return renderMobileReportPage(query);
   setHeader('Аналитика', 'Отчёты');
   content.innerHTML = `<div class="loading">Загрузка отчётов…</div>`;
   const kktList = (await loadKktList()).filter((k) => k.state === 'working');
@@ -1070,6 +1072,182 @@ function renderTurnoverResult(report) {
         <div class="turnover-sign-row"><div>Дата предоставления</div><div class="turnover-sign-line turnout-date-line">${esc(report.presentationDate)}</div><div></div></div>
       </div>
       <div class="turnover-footnote">*Информация по Товарообороту и количеству чеков предоставляется строго по реальному времени, 00:00:00 часов первого календарного дня отчетного месяца, по 23:59:59 последнего календарного дня отчетного месяца.</div>
+    </div>`;
+}
+
+async function renderMobileReportPage(query) {
+  setHeader('Аналитика', 'Отчёт по мобильным кассам');
+  content.innerHTML = `<div class="loading">Загрузка…</div>`;
+  const kktList = (await loadKktList()).filter((k) => k.state === 'working' && k.isMobile);
+  const defaultMonth = previousMonthValue();
+  const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  const [defaultYear, defaultMonthNumber] = defaultMonth.split('-');
+  const monthOptions = monthNames
+    .map((label, index) => {
+      const value = String(index + 1).padStart(2, '0');
+      return `<option value="${value}" ${value === defaultMonthNumber ? 'selected' : ''}>${label}</option>`;
+    })
+    .join('');
+  const kktOptions = kktList.length
+    ? kktList
+        .map(
+          (k) =>
+            `<label class="multi-select-option"><input type="checkbox" class="mobile-kkt-checkbox" value="${k.id}" checked><span>${esc(k.name || k.kktRegNumber)} · ${esc(k.kktRegNumber)}</span></label>`
+        )
+        .join('')
+    : `<div class="small muted">Нет мобильных ККТ</div>`;
+  content.innerHTML = `
+    ${reportsNav('mobile')}
+    <div class="card no-print">
+      <div class="card-head"><div><h2 class="card-title">Ежемесячный отчёт по мобильным кассам</h2><div class="card-sub">По Договору оказания услуг №МАО-408-25-Д36 от 31.07.2025г. — только ККТ с признаком «Мобильная касса»</div></div></div>
+      <form id="mobile-form" class="toolbar">
+        <div class="field turnover-month-field">
+          <label for="mobile-month-select">Месяц</label>
+          <div class="turnover-month-row">
+            <select id="mobile-month-select" aria-label="Месяц">${monthOptions}</select>
+            <input id="mobile-year" type="number" min="2000" max="2100" step="1" value="${defaultYear}" aria-label="Год">
+          </div>
+        </div>
+        <div class="field turnover-kkt-field">
+          <label>ККТ с признаком «Мобильная касса»</label>
+          <div class="multi-select" id="mobile-kkt-dropdown">
+            <button type="button" class="btn multi-select-toggle" id="mobile-kkt-toggle" aria-expanded="false">Все мобильные ККТ <span aria-hidden="true">▾</span></button>
+            <div class="multi-select-menu" id="mobile-kkt-menu" hidden>
+              <div class="multi-select-actions">
+                <button type="button" class="btn small" id="mobile-kkt-select-all">Выбрать все</button>
+                <button type="button" class="btn small" id="mobile-kkt-clear">Снять выбор</button>
+              </div>
+              ${kktOptions}
+            </div>
+          </div>
+        </div>
+        <button class="btn primary" type="submit" style="align-self:flex-end">Сформировать</button>
+        <button class="btn" type="button" data-action="print-turnover" style="align-self:flex-end">Печать</button>
+      </form>
+      <div class="small muted" style="margin-top:8px">В отчёт попадают только чеки прихода и возврата прихода по ККТ с признаком «Мобильная касса»; количество транзакций группируется по ФИО кассира. Пустой выбор — все мобильные ККТ.</div>
+    </div>
+    <div id="mobile-result" class="section-gap"></div>`;
+  const kktMenu = document.getElementById('mobile-kkt-menu');
+  const kktToggle = document.getElementById('mobile-kkt-toggle');
+  const kktDropdown = document.getElementById('mobile-kkt-dropdown');
+  const kktCheckboxes = () => Array.from(document.querySelectorAll('.mobile-kkt-checkbox'));
+  const updateKktToggle = () => {
+    const boxes = kktCheckboxes();
+    const selectedCount = boxes.filter((box) => box.checked).length;
+    kktToggle.innerHTML = `${selectedCount === boxes.length && boxes.length ? 'Все мобильные ККТ' : selectedCount ? `Выбрано ККТ: ${selectedCount}` : 'Все мобильные ККТ'} <span aria-hidden="true">▾</span>`;
+    kktToggle.setAttribute('aria-expanded', String(!kktMenu.hidden));
+  };
+  kktToggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    kktMenu.hidden = !kktMenu.hidden;
+    updateKktToggle();
+  });
+  kktMenu.addEventListener('click', (event) => event.stopPropagation());
+  kktMenu.addEventListener('change', updateKktToggle);
+  document.getElementById('mobile-kkt-select-all')?.addEventListener('click', () => {
+    kktCheckboxes().forEach((box) => {
+      box.checked = true;
+    });
+    updateKktToggle();
+  });
+  document.getElementById('mobile-kkt-clear')?.addEventListener('click', () => {
+    kktCheckboxes().forEach((box) => {
+      box.checked = false;
+    });
+    updateKktToggle();
+  });
+  const closeMobileKktOutside = (event) => {
+    if (!document.body.contains(kktDropdown)) {
+      document.removeEventListener('click', closeMobileKktOutside);
+      return;
+    }
+    if (!kktDropdown.contains(event.target)) {
+      kktMenu.hidden = true;
+      updateKktToggle();
+    }
+  };
+  document.addEventListener('click', closeMobileKktOutside);
+  updateKktToggle();
+  document.getElementById('mobile-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    await generateMobileReport();
+  });
+  if (kktList.length) await generateMobileReport();
+  else document.getElementById('mobile-result').innerHTML = `<div class="card empty"><strong>Нет мобильных ККТ</strong><span>Отметьте признак «Мобильная касса» в справочнике ККТ.</span></div>`;
+}
+
+async function generateMobileReport() {
+  const monthSelect = document.getElementById('mobile-month-select');
+  const yearInput = document.getElementById('mobile-year');
+  const monthNumber = String(monthSelect?.value || '').padStart(2, '0');
+  const year = Number(yearInput?.value);
+  const kktIds = Array.from(document.querySelectorAll('.mobile-kkt-checkbox:checked')).map((box) => box.value);
+  const box = document.getElementById('mobile-result');
+  if (!box) return;
+  if (!/^\d{4}$/.test(String(yearInput?.value || '').trim()) || !Number.isInteger(year) || year < 2000 || year > 2100 || !/^(0[1-9]|1[0-2])$/.test(monthNumber)) {
+    box.innerHTML = `<div class="notice bad">Укажите корректные месяц и год отчёта.</div>`;
+    return;
+  }
+  const month = `${year}-${monthNumber}`;
+  box.innerHTML = `<div class="card loading">Формируем отчёт…</div>`;
+  try {
+    const params = new URLSearchParams({ month });
+    if (kktIds.length) params.set('kktIds', kktIds.join(','));
+    const data = await api(`/api/reports/mobile-cashiers?${params.toString()}`);
+    renderMobileResult(data);
+  } catch (error) {
+    box.innerHTML = `<div class="notice bad"><strong>Не удалось сформировать отчёт.</strong> ${esc(error.message)}</div>`;
+  }
+}
+
+function renderMobileResult(report) {
+  const box = document.getElementById('mobile-result');
+  if (!box) return;
+  const rowsHtml = report.rows.length
+    ? report.rows.map((row) => `<tr>
+        <td>${esc(row.cashier)}</td>
+        <td class="num">${row.incomeCount}</td>
+        <td class="num">${row.returnCount}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="3" class="center">Нет данных</td></tr>`;
+  const party = (item) => `<div class="mobile-party">
+      <div class="mobile-party-label">${esc(item.label)}</div>
+      <div class="mobile-party-name">${esc(item.name)}</div>
+    </div>
+    <div class="mobile-sign-row">
+      <div>${esc(item.position)}</div>
+      <div>${esc(item.signatory)}</div>
+    </div>`;
+  box.innerHTML = `
+    <div class="toolbar no-print" style="justify-content:flex-end;margin-bottom:10px">
+      <span class="small muted" style="margin-right:auto">Сформировано: ${fmtDate(report.generatedAt)}</span>
+      <button class="btn small primary" data-action="print-turnover">Печать</button>
+    </div>
+    <div class="mobile-sheet">
+      <div class="mobile-title">${esc(report.template.title)}</div>
+      <div class="mobile-subtitle">${esc(report.template.contract)}</div>
+      <div class="mobile-period">${esc(report.periodLabel)}</div>
+      <table class="mobile-table">
+        <colgroup><col style="width:62%"><col style="width:19%"><col style="width:19%"></colgroup>
+        <thead>
+          <tr>
+            <th rowspan="2">ФИО оператора (кассира)</th>
+            <th colspan="2">Количество транзакций</th>
+          </tr>
+          <tr>
+            <th>Приход</th>
+            <th>Возвраты</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr class="total-row"><td>Общий итог</td><td class="num">${report.totals.incomeCount}</td><td class="num">${report.totals.returnCount}</td></tr>
+        </tbody>
+      </table>
+      <div class="mobile-parties">
+        ${party(report.template.executor)}
+        ${party(report.template.customer)}
+      </div>
     </div>`;
 }
 

@@ -716,6 +716,39 @@ async function getTurnoverReport({ template = 'form1', month, kktIds = [], prese
   return buildTurnoverReport({ templateId: template, month: period.month, rows, presentationDate });
 }
 
+async function getMobileCashierReport({ month, kktIds = [] } = {}) {
+  const { parseMonth, defaultReportMonth } = require('./turnover-report');
+  const period = parseMonth(month || defaultReportMonth());
+  const params = [period.monthStart];
+  let kktSql = '';
+  const ids = (Array.isArray(kktIds) ? kktIds : [])
+    .map((value) => Number(value))
+    .filter((value) => Number.isInteger(value) && value > 0);
+  if (ids.length) {
+    params.push(ids);
+    kktSql = ` AND d.kkt_id = ANY($${params.length}::bigint[])`;
+  }
+  const rows = (
+    await db.query(
+      `SELECT
+         d.cashier,
+         d.accounting_type
+       FROM documents d
+       JOIN kkt k ON k.id = d.kkt_id
+       WHERE d.is_receipt = true
+         AND d.accounting_type IN ('Income', 'IncomeReturn')
+         AND k.is_mobile = true
+         AND d.doc_datetime >= ($1::date::timestamp AT TIME ZONE 'Asia/Yekaterinburg')
+         AND d.doc_datetime < (($1::date + interval '1 month')::timestamp AT TIME ZONE 'Asia/Yekaterinburg')
+         ${kktSql}
+       ORDER BY d.doc_datetime, d.id`,
+      params
+    )
+  ).rows;
+  const { buildMobileCashierReport } = require('./mobile-report');
+  return buildMobileCashierReport({ month: period.month, rows });
+}
+
 async function listSyncRuns(limit = 20) {
   const rows = (
     await db.query(`SELECT * FROM sync_runs ORDER BY started_at DESC LIMIT $1`, [
@@ -866,6 +899,7 @@ module.exports = {
   retryReceiptInfo,
   getReport,
   getTurnoverReport,
+  getMobileCashierReport,
   listSyncRuns,
   listEmailLog,
   resolveAlert,

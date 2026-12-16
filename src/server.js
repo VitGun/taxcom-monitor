@@ -425,6 +425,20 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, report);
   }
 
+  if (method === 'GET' && pathname === '/api/reports/mobile-cashiers') {
+    if (!requireRole(req, res, ['admin', 'accountant'])) return;
+    const q = url.searchParams;
+    const kktIds = String(q.get('kktIds') || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const report = await queries.getMobileCashierReport({
+      month: q.get('month') || undefined,
+      kktIds
+    });
+    return sendJson(res, 200, report);
+  }
+
   match = pathname.match(/^\/api\/kkt\/(\d+)\/report$/);
   if (method === 'GET' && match) {
     if (!requireRole(req, res, ['admin', 'accountant'])) return;
