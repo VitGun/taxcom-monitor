@@ -5,12 +5,16 @@ const TURNOVER_TEMPLATES = {
     id: 'form1',
     label: 'Форма 1 — договор МАО-412-25-Д20',
     attachment: 'Приложение №Б-2 к Договору аренды МАО-412-25-Д20 от 04.08.2025',
+    attachmentTop: 'Приложение №Б-2',
+    attachmentBottom: 'к Договору аренды МАО-412-25-Д20 от 04.08.2025',
     tenant: 'Общество с ограниченной ответственностью «Центральное Агентство Воздушных Сообщений»',
     brand: 'ЦАВС',
     contract: '№ МАО-412-25-Д20 от 04.08.2025',
     vatRates: ['20', '10', 'none'],
     categoriesMode: 'kkt',
     showSection4: false,
+    paymentOtherHeader:
+      'В т.ч. товарооборот в безналичной форме по платежным поручениям и контрактам, взаимозачетам и иным формам',
     signatures: [
       { role: 'Руководитель', name: 'Чеурин Д.Б.' },
       { role: 'Главный бухгалтер', name: 'Кармальская Е.В.' }
@@ -20,6 +24,8 @@ const TURNOVER_TEMPLATES = {
     id: 'form2',
     label: 'Форма 2 — договор АБСБ-99-26-Д22',
     attachment: 'Приложение №Б-2 к Договору аренды № АБСБ-99-26-Д22 от 28.10.2026',
+    attachmentTop: 'Приложение №Б-2',
+    attachmentBottom: 'к Договору аренды № АБСБ-99-26-Д22 от 28.10.2026',
     tenant: 'Общество с ограниченной ответственностью «Центральное Агентство Воздушных Сообщений»',
     brand: 'ЦАВС',
     contract: '№ АБСБ-99-26-Д22 от 28.10.2026',
@@ -27,6 +33,8 @@ const TURNOVER_TEMPLATES = {
     categoriesMode: 'payment',
     showSection4: true,
     section4Label: 'Продажи по ВПД',
+    paymentOtherHeader:
+      'В т.ч. товарооборот в безналичной форме по платежным поручениям и контрактам, взаимозачетам и в иных формах',
     signatures: [{ role: 'Главный бухгалтер', name: 'Кармальская Е.В.' }]
   }
 };
@@ -317,19 +325,7 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
     totalGuestCount += 1;
   }
 
-  const orderedRates = [...template.vatRates];
-  for (const extra of ['20', '10', '7', '5']) {
-    if (!orderedRates.includes(extra)) {
-      const row = vatRows.get(extra);
-      if (row && (row.turnoverKop !== 0 || row.vatKop !== 0)) {
-        const noneIndex = orderedRates.indexOf('none');
-        if (noneIndex >= 0) orderedRates.splice(noneIndex, 0, extra);
-        else orderedRates.push(extra);
-      }
-    }
-  }
-
-  const resultVatRows = orderedRates.map((rate) => ensureVatRow(rate));
+  const resultVatRows = template.vatRates.map((rate) => ensureVatRow(rate));
   const vatTotals = {
     turnoverKop: resultVatRows.reduce((sum, row) => sum + row.turnoverKop, 0),
     vatKop: resultVatRows.reduce((sum, row) => sum + row.vatKop, 0),
@@ -347,9 +343,12 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
       id: template.id,
       label: template.label,
       attachment: template.attachment,
+      attachmentTop: template.attachmentTop,
+      attachmentBottom: template.attachmentBottom,
       tenant: template.tenant,
       brand: template.brand,
       contract: template.contract,
+      paymentOtherHeader: template.paymentOtherHeader,
       showSection4: template.showSection4,
       signatures: template.signatures
     },

@@ -378,7 +378,7 @@ pre.raw-json { background: #0f172a; color: #dbeafe; padding: 12px; border-radius
 
 @page {
   size: A4 portrait;
-  margin: 9mm 10mm;
+  margin: 14mm 16mm;
 }
 
 @media print {
@@ -392,27 +392,24 @@ pre.raw-json { background: #0f172a; color: #dbeafe; padding: 12px; border-radius
     padding: 0;
     border: 0;
     box-shadow: none;
-    font-size: 9.5pt;
-    line-height: 1.22;
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 10pt;
+    line-height: 1.25;
     break-inside: avoid;
     page-break-inside: avoid;
   }
-  .turnover-topline { font-size: 9pt; line-height: 1.2; margin-bottom: 4px; }
-  .turnover-title { font-size: 11pt; margin: 5px 0 8px; }
-  .turnover-period { margin: 4px 0 7px; }
-  .turnover-meta { grid-template-columns: 185px 1fr; row-gap: 4px; margin: 6px 0 8px; }
-  .turnover-section { margin: 8px 0 3px; }
-  .turnover-table { font-size: 8.5pt; line-height: 1.18; margin: 3px 0 5px; }
-  .turnover-table th, .turnover-table td { padding: 2px 4px; }
-  .turnover-table th { background: #f1f1f1 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; line-height: 1.15; }
-  .turnover-note { margin: 2px 0 5px; }
-  .turnover-sign { margin-top: 10mm; gap: 10px; max-width: 560px; }
-  .turnover-sign-row { grid-template-columns: 125px 180px 1fr; gap: 8px; }
-  .turnover-footnote { margin-top: 8px; font-size: 8pt; line-height: 1.2; }
-  .turnover-sheet-form2 { font-size: 9pt; line-height: 1.2; }
-  .turnover-sheet-form2 .turnover-table { font-size: 8pt; }
-  .turnover-sheet-form2 .turnover-section { margin: 6px 0 2px; }
-  .turnover-sheet-form2 .turnover-sign { margin-top: 8mm; gap: 8px; }
+  .turnover-topline { font-size: 10pt; font-weight: 400; line-height: 1.2; margin-bottom: 6px; }
+  .turnover-title { font-size: 12pt; margin: 8px 0 10px; }
+  .turnover-period { margin: 6px 0 9px; }
+  .turnover-meta { grid-template-columns: 190px 1fr; row-gap: 5px; margin: 8px 0 10px; }
+  .turnover-section { margin: 10px 0 4px; }
+  .turnover-table { font-size: 9pt; line-height: 1.2; margin: 4px 0 6px; table-layout: fixed; }
+  .turnover-table th, .turnover-table td { padding: 3px 5px; }
+  .turnover-table th { background: #f1f1f1 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; line-height: 1.18; }
+  .turnover-note { margin: 3px 0 6px; }
+  .turnover-sign { margin-top: 14mm; gap: 12px; max-width: 620px; }
+  .turnover-sign-row { grid-template-columns: 135px 190px 1fr; gap: 8px; }
+  .turnover-footnote { margin-top: 12px; font-size: 8.5pt; line-height: 1.25; }
   .turnover-sheet input.turnover-manual-input,
   .turnover-sheet .turnover-manual-input {
     width: auto !important;

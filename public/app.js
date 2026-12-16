@@ -1006,7 +1006,7 @@ function renderTurnoverResult(report) {
       <button class="btn small primary" data-action="print-turnover">Печать</button>
     </div>
     <div class="turnover-sheet turnover-sheet-${esc(report.template.id)}">
-      <div class="turnover-topline">${esc(report.template.attachment)}</div>
+      <div class="turnover-topline">${report.template.attachmentTop ? `<div>${esc(report.template.attachmentTop)}</div><div>${esc(report.template.attachmentBottom || '')}</div>` : esc(report.template.attachment)}</div>
       <div class="turnover-title">ОТЧЕТ ПО ТОВАРООБОРОТУ (Форма)</div>
       <div class="turnover-period">Ежемесячный статистический отчет за <span>${esc(report.period.monthLabel)}</span> месяц <span>${report.period.year}</span> год</div>
       <div class="turnover-meta">
@@ -1017,6 +1017,7 @@ function renderTurnoverResult(report) {
 
       <div class="turnover-section">1. Общий товарооборот в месяц (включая продажи за наличные, по банковским и кредитным картам, а также продажи по контрактам)*</div>
       <table class="turnover-table">
+        <colgroup><col style="width:14%"><col style="width:32%"><col style="width:16%"><col style="width:19%"><col style="width:19%"></colgroup>
         <thead><tr><th>Ставка НДС</th><th>Товарооборот, руб.</th><th>в т.ч. НДС</th><th>Количество чеков</th><th>Кол-во гостей</th></tr></thead>
         <tbody>${vatRows}
           <tr class="total-row"><td>Итого</td><td class="num">${money(report.vatTotals.turnoverKop)}</td><td class="num">${money(report.vatTotals.vatKop)}</td><td class="center">${report.vatTotals.receiptCount}</td><td class="center">${report.vatTotals.guestCount}</td></tr>
@@ -1026,17 +1027,19 @@ function renderTurnoverResult(report) {
 
       <div class="turnover-section">2. Товарооборот по категориям (включая продажи за наличные, по банковским и кредитным картам, а также продажи по контрактам). Категории согласуются с Арендодателем (отчет по категориям предоставляется по запросу Арендодателя)</div>
       <table class="turnover-table">
+        <colgroup><col style="width:42%"><col style="width:20%"><col style="width:19%"><col style="width:19%"></colgroup>
         <thead><tr><th>Обозначение категории</th><th>Товарооборот, руб.</th><th>Кол-во чеков</th><th>Кол-во гостей</th></tr></thead>
         <tbody>${categoryRows}</tbody>
       </table>
 
       <div class="turnover-section">3. Товарооборот по формам оплаты</div>
       <table class="turnover-table">
+        <colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
         <thead><tr>
           <th>Товарооборот, всего, руб.</th>
           <th>В т.ч. товарооборот наличными денежными средствами, руб.</th>
           <th>В т.ч. товарооборот в безналичной форме с применением ККМ, руб.</th>
-          <th>В т.ч. товарооборот в безналичной форме по платежным поручениям и контрактам, взаимозачетам и иным формам</th>
+          <th>${esc(report.template.paymentOtherHeader || 'В т.ч. товарооборот в безналичной форме по платежным поручениям и контрактам, взаимозачетам и иным формам')}</th>
         </tr></thead>
         <tbody><tr>
           <td class="num">${money(report.paymentForms.totalKop)}</td>
@@ -1047,6 +1050,7 @@ function renderTurnoverResult(report) {
       </table>
       ${report.section4 ? `<div class="turnover-section">4. Не включается в товарооборот</div>
       <table class="turnover-table">
+        <colgroup><col style="width:42%"><col style="width:20%"><col style="width:19%"><col style="width:19%"></colgroup>
         <thead><tr><th>Обозначение категории</th><th>Товарооборот, руб.</th><th>Кол-во чеков</th><th>Кол-во гостей</th></tr></thead>
         <tbody><tr>
           <td>${esc(report.section4.label)}</td>
@@ -1062,7 +1066,7 @@ function renderTurnoverResult(report) {
         ${signatures}
         <div class="turnover-sign-row"><div>Дата предоставления</div><div class="turnover-sign-line turnout-date-line">${esc(report.presentationDate)}</div><div></div></div>
       </div>
-      <div class="turnover-footnote">*Информация по Товарообороту и количеству чеков предоставляется строго по реальному времени, 00:00:00 часов первого календарного дня отчетного месяца по 23:59:59 последнего календарного дня отчетного месяца.</div>
+      <div class="turnover-footnote">*Информация по Товарообороту и количеству чеков предоставляется строго по реальному времени, 00:00:00 часов первого календарного дня отчетного месяца, по 23:59:59 последнего календарного дня отчетного месяца.</div>
     </div>`;
 }
 
