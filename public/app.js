@@ -802,7 +802,17 @@ function closeReceipt() {
   state.modalReceiptId = null;
 }
 
+function reportsNav(active) {
+  return `<div class="card no-print" style="padding:12px 16px;margin-bottom:16px">
+    <div class="toolbar">
+      <a class="btn ${active === 'kkt' ? 'primary' : ''}" href="#/reports">Отчёт по ККТ (кассиры)</a>
+      <a class="btn ${active === 'turnover' ? 'primary' : ''}" href="#/reports?tab=turnover">Товарооборот (аренда)</a>
+    </div>
+  </div>`;
+}
+
 async function renderReportsPage(query) {
+  if (query.get('tab') === 'turnover') return renderTurnoverReportPage(query);
   setHeader('Аналитика', 'Отчёты');
   content.innerHTML = `<div class="loading">Загрузка отчётов…</div>`;
   const kktList = await loadKktList();
@@ -810,6 +820,7 @@ async function renderReportsPage(query) {
   const initialKkt = query.get('kkt') || (kktList[0] ? String(kktList[0].id) : '');
   state.report = { kktId: initialKkt, from: period.from, to: period.to, result: null };
   content.innerHTML = `
+    ${reportsNav('kkt')}
     <div class="card no-print">
       <div class="card-head"><div><h2 class="card-title">Отчёт по ККТ: кассиры, даты и формы оплаты</h2><div class="card-sub">По каждому кассиру за дату: приход, возврат, наличные и безналичные</div></div></div>
       <form id="report-form" class="toolbar">
@@ -828,6 +839,167 @@ async function renderReportsPage(query) {
   });
   if (kktList.length) await generateReport();
   else document.getElementById('report-result').innerHTML = `<div class="card empty"><strong>Нет ККТ для отчёта</strong><span>Сначала синхронизируйте список ККТ.</span></div>`;
+}
+
+function previousMonthValue() {
+  const now = new Date();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function firstNextMonthValue(month) {
+  const match = String(month || '').match(/^(\d{4})-(\d{2})$/);
+  if (!match) return '';
+  const year = Number(match[1]);
+  const monthNumber = Number(match[2]);
+  const nextYear = monthNumber === 12 ? year + 1 : year;
+  const nextMonth = monthNumber === 12 ? 1 : monthNumber + 1;
+  return `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`;
+}
+
+async function renderTurnoverReportPage(query) {
+  setHeader('Аналитика', 'Отчёт по товарообороту');
+  content.innerHTML = `<div class="loading">Загрузка…</div>`;
+  const kktList = await loadKktList();
+  const defaultMonth = previousMonthValue();
+  const defaultDate = firstNextMonthValue(defaultMonth);
+  const initialTemplate = query.get('template') === 'form2' ? 'form2' : 'form1';
+  content.innerHTML = `
+    ${reportsNav('turnover')}
+    <div class="card no-print">
+      <div class="card-head"><div><h2 class="card-title">Отчёт по товарообороту (Форма)</h2><div class="card-sub">Ежемесячный статистический отчёт для арендодателя по данным чеков из БД</div></div></div>
+      <form id="turnover-form" class="toolbar">
+        <div class="field" style="min-width:260px"><label for="turn-template">Форма отчёта</label><select id="turn-template"><option value="form1" ${initialTemplate === 'form1' ? 'selected' : ''}>Форма 1 — договор МАО-412-25-Д20</option><option value="form2" ${initialTemplate === 'form2' ? 'selected' : ''}>Форма 2 — договор АБСБ-99-26-Д22</option></select></div>
+        <div class="field"><label for="turn-month">Месяц</label><input id="turn-month" type="month" value="${defaultMonth}"></div>
+        <div class="field"><label for="turn-date">Дата предоставления</label><input id="turn-date" type="date" value="${defaultDate}"></div>
+        <div class="field" style="min-width:260px"><label for="turn-kkt">ККТ (можно несколько; пусто — все)</label><select id="turn-kkt" multiple size="3" title="Удерживайте Ctrl для выбора нескольких ККТ">${kktList.map((k) => `<option value="${k.id}">${esc(k.name || k.kktRegNumber)} · ${esc(k.kktRegNumber)}</option>`).join('')}</select></div>
+        <button class="btn primary" type="submit" style="align-self:flex-end">Сформировать</button>
+        <button class="btn" type="button" data-action="print-turnover" style="align-self:flex-end">Печать</button>
+      </form>
+      <div class="small muted" style="margin-top:8px">Расчёт по кассовым чекам за месяц в часовом поясе Asia/Yekaterinburg. НДС по ставкам считается по загруженным позициям чека (тег 1059); если позиции не загружены — по полям НДС документа. В форме 2 продажи с наименованием «ВПД» исключаются из товарооборота и попадают в раздел 4.</div>
+    </div>
+    <div id="turnover-result" class="section-gap"></div>`;
+  document.getElementById('turnover-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    await generateTurnoverReport();
+  });
+  await generateTurnoverReport();
+}
+
+async function generateTurnoverReport() {
+  const template = document.getElementById('turn-template')?.value || 'form1';
+  const month = document.getElementById('turn-month')?.value;
+  const presentationDate = document.getElementById('turn-date')?.value;
+  const kktIds = Array.from(document.getElementById('turn-kkt')?.selectedOptions || []).map((option) => option.value);
+  const box = document.getElementById('turnover-result');
+  if (!box) return;
+  if (!month) {
+    box.innerHTML = `<div class="notice bad">Укажите месяц отчёта.</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="card loading">Формируем отчёт…</div>`;
+  try {
+    const params = new URLSearchParams({ template, month });
+    if (presentationDate) params.set('presentationDate', presentationDate);
+    if (kktIds.length) params.set('kktIds', kktIds.join(','));
+    const data = await api(`/api/reports/turnover?${params.toString()}`);
+    renderTurnoverResult(data);
+  } catch (error) {
+    box.innerHTML = `<div class="notice bad"><strong>Не удалось сформировать отчёт.</strong> ${esc(error.message)}</div>`;
+  }
+}
+
+function renderTurnoverResult(report) {
+  const box = document.getElementById('turnover-result');
+  if (!box) return;
+  const money = (kop) => (Number(kop || 0) / 100)
+    .toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    .replace(/\u00a0/g, ' ');
+  const moneyCell = (kop) => (Number(kop || 0) !== 0 ? money(kop) : '');
+  const countCell = (value) => (Number(value || 0) > 0 ? String(value) : '');
+  const vatRows = report.vatRows.map((row) => `<tr>
+    <td>${esc(row.label)}</td>
+    <td class="num">${moneyCell(row.turnoverKop)}</td>
+    <td class="num">${moneyCell(row.vatKop)}</td>
+    <td class="center">${countCell(row.receiptCount)}</td>
+    <td class="center">${countCell(row.guestCount)}</td>
+  </tr>`).join('');
+  const categoryRows = report.categories.length
+    ? report.categories.map((row) => `<tr>
+        <td>${esc(row.label)}</td>
+        <td class="num">${money(row.turnoverKop)}</td>
+        <td class="center">${row.receiptCount}</td>
+        <td class="center">${row.guestCount}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="4" class="center">Нет данных</td></tr>`;
+  const signatures = report.template.signatures.map((item) => `<div class="turnover-sign-row">
+    <div>${esc(item.role)}</div>
+    <div class="turnover-sign-line"></div>
+    <div>${esc(item.name)}</div>
+  </div>`).join('');
+  box.innerHTML = `
+    <div class="toolbar no-print" style="justify-content:flex-end;margin-bottom:10px">
+      <span class="small muted" style="margin-right:auto">Сформировано: ${fmtDate(report.generatedAt)}</span>
+      <button class="btn small primary" data-action="print-turnover">Печать</button>
+    </div>
+    <div class="turnover-sheet">
+      <div class="turnover-topline">${esc(report.template.attachment)}</div>
+      <div class="turnover-title">ОТЧЕТ ПО ТОВАРООБОРОТУ (Форма)</div>
+      <div class="turnover-period">Ежемесячный статистический отчет за <span>${esc(report.period.monthLabel)}</span> месяц <span>${report.period.year}</span> год</div>
+      <div class="turnover-meta">
+        <div>Арендатор:</div><div>${esc(report.template.tenant)}</div>
+        <div>Бренд (товарный знак, знак обслуживания):</div><div>${esc(report.template.brand)}</div>
+        <div>Договор аренды:</div><div>${esc(report.template.contract)}</div>
+      </div>
+
+      <div class="turnover-section">1. Общий товарооборот в месяц (включая продажи за наличные, по банковским и кредитным картам, а также продажи по контрактам)*</div>
+      <table class="turnover-table">
+        <thead><tr><th>Ставка НДС</th><th>Товарооборот, руб.</th><th>в т.ч. НДС</th><th>Количество чеков</th><th>Кол-во гостей</th></tr></thead>
+        <tbody>${vatRows}
+          <tr class="total-row"><td>Итого</td><td class="num">${money(report.vatTotals.turnoverKop)}</td><td class="num">${money(report.vatTotals.vatKop)}</td><td class="center">${report.vatTotals.receiptCount}</td><td class="center">${report.vatTotals.guestCount}</td></tr>
+        </tbody>
+      </table>
+      <div class="turnover-note">Приложение: копия Z-отчета на последний день месяца</div>
+
+      <div class="turnover-section">2. Товарооборот по категориям (включая продажи за наличные, по банковским и кредитным картам, а также продажи по контрактам). Категории согласуются с Арендодателем (отчет по категориям предоставляется по запросу Арендодателя)</div>
+      <table class="turnover-table">
+        <thead><tr><th>Обозначение категории</th><th>Товарооборот, руб.</th><th>Кол-во чеков</th><th>Кол-во гостей</th></tr></thead>
+        <tbody>${categoryRows}</tbody>
+      </table>
+
+      <div class="turnover-section">3. Товарооборот по формам оплаты</div>
+      <table class="turnover-table">
+        <thead><tr>
+          <th>Товарооборот, всего, руб.</th>
+          <th>В т.ч. товарооборот наличными денежными средствами, руб.</th>
+          <th>В т.ч. товарооборот в безналичной форме с применением ККМ, руб.</th>
+          <th>В т.ч. товарооборот в безналичной форме по платежным поручениям и контрактам, взаимозачетам и иным формам</th>
+        </tr></thead>
+        <tbody><tr>
+          <td class="num">${money(report.paymentForms.totalKop)}</td>
+          <td class="num">${money(report.paymentForms.cashKop)}</td>
+          <td class="num">${money(report.paymentForms.electronicKop)}</td>
+          <td class="num">${money(report.paymentForms.otherKop)}</td>
+        </tr></tbody>
+      </table>
+      ${report.section4 ? `<div class="turnover-section">4. Не включается в товарооборот</div>
+      <table class="turnover-table">
+        <thead><tr><th>Обозначение категории</th><th>Товарооборот, руб.</th><th>Кол-во чеков</th><th>Кол-во гостей</th></tr></thead>
+        <tbody><tr>
+          <td>${esc(report.section4.label)}</td>
+          <td class="num">${money(report.section4.turnoverKop)}</td>
+          <td class="center">${report.section4.receiptCount}</td>
+          <td class="center">${report.section4.guestCount}</td>
+        </tr></tbody>
+      </table>` : ''}
+
+      <div class="turnover-sign">
+        <div>Арендатор:</div>
+        ${signatures}
+        <div class="turnover-sign-row"><div>Дата предоставления</div><div class="turnover-sign-line turnout-date-line">${esc(report.presentationDate)}</div><div></div></div>
+      </div>
+      <div class="turnover-footnote">*Информация по Товарообороту и количеству чеков предоставляется строго по реальному времени, 00:00:00 часов первого календарного дня отчетного месяца по 23:59:59 последнего календарного дня отчетного месяца.</div>
+    </div>`;
 }
 
 async function generateReport() {
@@ -1510,7 +1682,8 @@ document.addEventListener('click', async (event) => {
     await sendSelectedReceipts(target);
   } else if (action === 'send-receipt-email') {
     await sendModalReceipt(target);
-  } else if (action === 'print-report') {
+  } else if (action === 'print-report' || action === 'print-turnover') {
+    event.preventDefault();
     window.print();
   } else if (action === 'receipts-page') {
     const dir = Number(target.dataset.dir);

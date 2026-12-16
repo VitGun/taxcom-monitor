@@ -400,6 +400,22 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { sync: syncResult, alerts: alertResult.stats, notified: alertResult.notified });
   }
 
+  if (method === 'GET' && pathname === '/api/reports/turnover') {
+    if (!requireRole(req, res, ['admin', 'accountant'])) return;
+    const q = url.searchParams;
+    const kktIds = String(q.get('kktIds') || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const report = await queries.getTurnoverReport({
+      template: q.get('template') || 'form1',
+      month: q.get('month') || undefined,
+      kktIds,
+      presentationDate: q.get('presentationDate') || undefined
+    });
+    return sendJson(res, 200, report);
+  }
+
   match = pathname.match(/^\/api\/kkt\/(\d+)\/report$/);
   if (method === 'GET' && match) {
     if (!requireRole(req, res, ['admin', 'accountant'])) return;

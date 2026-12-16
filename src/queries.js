@@ -11,6 +11,7 @@ const {
   labelForTaxation,
   labelForAccounting
 } = require('./normalize');
+const { buildTurnoverReport } = require('./turnover-report');
 
 function num(value) {
   const n = Number(value);
@@ -665,6 +666,45 @@ async function getReport(kktId, from, to) {
   };
 }
 
+async function getTurnoverReport({ template = 'form1', month, kktIds = [], presentationDate } = {}) {
+  const { parseMonth, defaultReportMonth } = require('./turnover-report');
+  const period = parseMonth(month || defaultReportMonth());
+  const params = [period.monthStart];
+  let kktSql = '';
+  const ids = (Array.isArray(kktIds) ? kktIds : [])
+    .map((value) => Number(value))
+    .filter((value) => Number.isInteger(value) && value > 0);
+  if (ids.length) {
+    params.push(ids);
+    kktSql = ` AND d.kkt_id = ANY($${params.length}::bigint[])`;
+  }
+  const rows = (
+    await db.query(
+      `SELECT
+         d.id, d.kkt_id, d.accounting_type, d.total_kop, d.cash_kop, d.electronic_kop,
+         d.prepaid_kop, d.postpaid_kop, d.counterclaims_kop,
+         d.nds_free_kop, d.nds0_kop, d.nds10_kop, d.nds20_kop,
+         d.nds10_calc_kop, d.nds20_calc_kop,
+         k.name AS kkt_name, k.outlet_name,
+         CASE
+           WHEN jsonb_typeof(d.document_info->'document'->'1059') = 'array'
+           THEN d.document_info->'document'->'1059'
+           ELSE NULL
+         END AS items
+       FROM documents d
+       JOIN kkt k ON k.id = d.kkt_id
+       WHERE d.is_receipt = true
+         AND d.accounting_type IN ('Income', 'IncomeReturn')
+         AND d.doc_datetime >= ($1::date::timestamp AT TIME ZONE 'Asia/Yekaterinburg')
+         AND d.doc_datetime < (($1::date + interval '1 month')::timestamp AT TIME ZONE 'Asia/Yekaterinburg')
+         ${kktSql}
+       ORDER BY d.doc_datetime, d.id`,
+      params
+    )
+  ).rows;
+  return buildTurnoverReport({ templateId: template, month: period.month, rows, presentationDate });
+}
+
 async function listSyncRuns(limit = 20) {
   const rows = (
     await db.query(`SELECT * FROM sync_runs ORDER BY started_at DESC LIMIT $1`, [
@@ -813,6 +853,7 @@ module.exports = {
   loadReceiptInfoIfNeeded,
   retryReceiptInfo,
   getReport,
+  getTurnoverReport,
   listSyncRuns,
   listEmailLog,
   resolveAlert,
