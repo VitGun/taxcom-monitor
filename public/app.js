@@ -550,9 +550,9 @@ async function renderReceiptsPage(query) {
         <div class="field"><label for="rf-from">С даты</label><input id="rf-from" type="date" value="${filters.from}"></div>
         <div class="field"><label for="rf-to">По дату</label><input id="rf-to" type="date" value="${filters.to}"></div>
         <div class="field"><label for="rf-type">Тип</label><select id="rf-type"><option value="">Все документы-чеки</option><option value="3">Кассовый чек</option><option value="4">БСО</option><option value="31">Чек коррекции</option><option value="41">БСО коррекции</option></select></div>
-        <div class="field"><label for="rf-number">Чек № в смене</label><input id="rf-number" type="number" min="0" step="1" placeholder="например 3"></div>
+        <div class="field"><label for="rf-number">Чек № в смене</label><input id="rf-number" type="text" placeholder="например 1, 3 5"></div>
         <div class="field"><label for="rf-amount">Сумма, ₽</label><input id="rf-amount" type="text" placeholder="например 1234,56"></div>
-        <div class="field grow"><label for="rf-search">Поиск по тексту</label><input id="rf-search" type="text" placeholder="Позиция чека, кассир, ФД, название ККТ"></div>
+        <div class="field grow"><label for="rf-search">Поиск по тексту</label><input id="rf-search" type="text" placeholder="Позиция чека, кассир, ФД, ККТ; № чеков через запятую или пробел"></div>
         <label class="check" style="padding-bottom:8px"><input id="rf-errors" type="checkbox"> Только требующие внимания</label>
         <button class="btn primary" type="submit">Найти</button>
       </form>

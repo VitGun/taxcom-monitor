@@ -17,6 +17,20 @@ function num(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
+function parseNumberInShiftList(value) {
+  const tokens = String(value ?? '')
+    .split(/[\s,;]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const numbers = [];
+  for (const token of tokens) {
+    if (!/^\d+$/.test(token)) continue;
+    const number = Number(token);
+    if (Number.isInteger(number) && number >= 0 && number <= 2147483647) numbers.push(number);
+  }
+  return [...new Set(numbers)];
+}
+
 function parseAmountKopecks(value) {
   const raw = String(value ?? '').trim().replace(/[\s\u00a0]/g, '').replace(',', '.');
   if (!raw) return null;
@@ -342,10 +356,10 @@ async function listReceipts(filters = {}) {
     where.push('d.is_error = true');
   }
   if (filters.numberInShift !== undefined && filters.numberInShift !== null && filters.numberInShift !== '') {
-    const numberInShift = Number(filters.numberInShift);
-    if (Number.isInteger(numberInShift) && numberInShift >= 0 && numberInShift <= 2147483647) {
-      params.push(numberInShift);
-      where.push(`d.number_in_shift = $${params.length}`);
+    const numbers = parseNumberInShiftList(filters.numberInShift);
+    if (numbers.length) {
+      params.push(numbers);
+      where.push(`d.number_in_shift = ANY($${params.length}::int[])`);
     }
   }
   if (filters.amountKop !== undefined && filters.amountKop !== null) {
@@ -374,9 +388,12 @@ async function listReceipts(filters = {}) {
            WHERE COALESCE(position->>'1030', '') ILIKE $${params.length}
          )`
       ];
-      if (/^\d+$/.test(search) && Number(search) <= 2147483647) {
-        conditions.push(`d.number_in_shift = $${params.length + 1}`);
-        params.push(Number(search));
+      if (/^\d+(?:[\s,;]+\d+)+$|^\d+$/.test(search)) {
+        const numbers = parseNumberInShiftList(search);
+        if (numbers.length) {
+          params.push(numbers);
+          conditions.push(`d.number_in_shift = ANY($${params.length}::int[])`);
+        }
       }
       where.push(`(${conditions.join(' OR ')})`);
     }
@@ -771,6 +788,7 @@ async function updateSettings(payload) {
 
 module.exports = {
   parseAmountKopecks,
+  parseNumberInShiftList,
   getDashboard,
   listKkt,
   getKkt,

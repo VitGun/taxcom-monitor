@@ -1,6 +1,6 @@
 'use strict';
 
-const { parseAmountKopecks } = require('../src/queries');
+const { parseAmountKopecks, parseNumberInShiftList } = require('../src/queries');
 
 function assertEqual(actual, expected, label) {
   if (actual !== expected) {
@@ -21,5 +21,13 @@ try {
   failed = true;
 }
 if (!failed) throw new Error('Сумма с тремя знаками после запятой должна отклоняться');
+
+const numbers = parseNumberInShiftList('1, 3 5;1,  7');
+if (JSON.stringify(numbers) !== JSON.stringify([1, 3, 5, 7])) {
+  throw new Error(`Неверный разбор номеров чеков: ${JSON.stringify(numbers)}`);
+}
+if (parseNumberInShiftList('99999999999999999999').length !== 0) {
+  throw new Error('Число вне диапазона integer должно игнорироваться');
+}
 
 console.log('receipt-search tests passed');
