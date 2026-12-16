@@ -1247,6 +1247,64 @@ async function sendSelectedReceipts(button) {
   }
 }
 
+async function printReceiptPdf(id) {
+  const response = await fetch(`/api/receipts/${id}/pdf`, {
+    headers: { Accept: 'application/pdf' }
+  });
+  if (!response.ok) {
+    let message = `Ошибка ${response.status}`;
+    try {
+      const payload = await response.json();
+      if (payload?.error) message = payload.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(message);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.position = 'fixed';
+  frame.style.right = '0';
+  frame.style.bottom = '0';
+  frame.style.width = '1px';
+  frame.style.height = '1px';
+  frame.style.opacity = '0';
+  frame.style.pointerEvents = 'none';
+  frame.style.border = '0';
+  let finished = false;
+  const cleanup = () => {
+    if (frame.parentNode) frame.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+  const fallback = () => {
+    if (finished) return;
+    finished = true;
+    const win = window.open(url, '_blank');
+    if (win) win.opener = null;
+    setTimeout(cleanup, 60000);
+  };
+  frame.onload = () => {
+    setTimeout(() => {
+      if (finished) return;
+      try {
+        const frameWindow = frame.contentWindow;
+        if (!frameWindow) {
+          fallback();
+          return;
+        }
+        frameWindow.focus();
+        frameWindow.print();
+      } catch {
+        fallback();
+      }
+    }, 250);
+  };
+  frame.src = url;
+  document.body.appendChild(frame);
+}
+
 async function sendModalReceipt(button) {
   const id = Number(button.dataset.id);
   const to = document.getElementById('receipt-email-to')?.value.trim() || '';
@@ -1365,7 +1423,13 @@ document.addEventListener('click', async (event) => {
       target.textContent = 'Загрузить из ОФД';
     }
   } else if (action === 'print-receipt') {
-    window.print();
+    event.preventDefault();
+    if (!state.modalReceiptId) return;
+    try {
+      await printReceiptPdf(state.modalReceiptId);
+    } catch (error) {
+      toast(`Не удалось подготовить PDF чека: ${error.message}`, true);
+    }
   } else if (action === 'select-all-receipts') {
     for (const id of state.receipts.pageIds) state.receipts.selected.add(Number(id));
     updateReceiptSelectionUi();
