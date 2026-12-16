@@ -10,9 +10,11 @@ function assertEqual(actual, expected, label) {
 
 assertEqual(parseMonth('2026-11').monthLabel, 'Ноябрь', 'месяц');
 assertEqual(parseMonth('2026-11').nextMonthStart, '2026-12-01', 'начало следующего месяца');
-assertEqual(mapVatRate('3'), '20', 'ставка 20');
+assertEqual(mapVatRate('3'), '20', 'ставка 20/120');
+assertEqual(mapVatRate('1'), '20', 'ставка 20');
 assertEqual(mapVatRate('2'), '10', 'ставка 10');
 assertEqual(mapVatRate('7'), '5', 'ставка 5');
+assertEqual(mapVatRate('5'), 'none', 'ставка 0%');
 assertEqual(mapVatRate('6'), 'none', 'без НДС');
 
 const rows = [
@@ -76,5 +78,36 @@ assertEqual(form2.paymentForms.electronicKop, 50000, 'форма 2 безнал�
 assertEqual(form2.section4.turnoverKop, 50000, 'форма 2 ВПД');
 assertEqual(form2.section4.guestCount, 5, 'форма 2 гости ВПД');
 assertEqual(form2.categories.find((row) => row.label === 'Возвраты').turnoverKop, 10000, 'возвраты');
+
+const zeroVat = buildTurnoverReport({
+  templateId: 'form2',
+  month: '2026-11',
+  rows: [
+    {
+      accounting_type: 'Income',
+      total_kop: 100000,
+      cash_kop: 100000,
+      kkt_is_mobile: false,
+      items: [{ '1030': 'Услуга 0%', '1043': 100000, '1199': '5', '1200': 100000, '1023': '1' }]
+    }
+  ]
+});
+assertEqual(zeroVat.vatTotals.turnoverKop, 100000, 'оборот по ставке 0%');
+assertEqual(zeroVat.vatTotals.vatKop, 0, 'НДС по ставке 0% не считается');
+
+const vat20 = buildTurnoverReport({
+  templateId: 'form2',
+  month: '2026-11',
+  rows: [
+    {
+      accounting_type: 'Income',
+      total_kop: 120000,
+      cash_kop: 120000,
+      items: [{ '1030': 'Товар 20', '1043': 120000, '1199': '1', '1200': 20000, '1023': '1' }]
+    }
+  ]
+});
+assertEqual(vat20.vatTotals.vatKop, 20000, 'НДС по ставке 20% (код 1)');
+assertEqual(vat20.vatRows.find((row) => row.rate === '20').turnoverKop, 120000, 'оборот 20% (код 1)');
 
 console.log('turnover-report tests passed');

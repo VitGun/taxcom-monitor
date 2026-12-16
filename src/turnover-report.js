@@ -55,11 +55,11 @@ const MONTH_NAMES = [
 ];
 
 const VAT_RATE_BY_CODE = {
-  '1': 'none',
+  '1': '20',
   '2': '10',
   '3': '20',
   '4': '10',
-  '5': '20',
+  '5': 'none',
   '6': 'none',
   '7': '5',
   '8': '7',
@@ -144,7 +144,8 @@ function itemSumKop(item) {
   return Math.round(price * (Number.isFinite(quantity) ? quantity : 0));
 }
 
-function itemVatKop(item) {
+function itemVatKop(item, rate) {
+  if (!rate || rate === 'none') return 0;
   const vat = pickTag(item, ['1200', '1102']);
   if (vat === undefined || vat === null || vat === '') return 0;
   return toInt(vat);
@@ -273,7 +274,7 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
       for (const entry of normalItems) {
         const vatRow = ensureVatRow(entry.rate);
         vatRow.turnoverKop += sign * entry.sum;
-        vatRow.vatKop += sign * itemVatKop(entry.item);
+        vatRow.vatKop += sign * itemVatKop(entry.item, entry.rate);
         const weight = Math.abs(entry.sum);
         if (weight > primaryWeight) {
           primaryWeight = weight;
