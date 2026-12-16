@@ -407,26 +407,13 @@ async function renderDashboard() {
 async function renderKktList() {
   setHeader('Реестр', 'ККТ');
   content.innerHTML = `<div class="loading">Загрузка списка ККТ…</div>`;
-  const items = await loadKktList();
-  const states = [...new Set(items.map((item) => String(item.state || '')).filter(Boolean))];
-  if (!states.includes('working')) states.push('working');
-  states.sort((a, b) => {
-    if (a === 'working') return -1;
-    if (b === 'working') return 1;
-    return a.localeCompare(b);
-  });
-  const stateOptions = states
-    .map(
-      (state) =>
-        `<option value="${esc(state)}" ${state === 'working' ? 'selected' : ''}>${esc(STATE_LABELS[state] || state)}</option>`
-    )
-    .join('');
+  const allItems = await loadKktList();
+  const items = allItems.filter((item) => item.state === 'working');
   content.innerHTML = `
     <div class="card">
       <div class="card-head">
-        <div><h2 class="card-title">ККТ в мониторинге</h2><div class="card-sub" id="kkt-count">Всего ${items.length} · данные обновляются из ОФД Такском</div></div>
+        <div><h2 class="card-title">ККТ в мониторинге</h2><div class="card-sub" id="kkt-count">ККТ в статусе working: ${items.length} · данные обновляются из ОФД Такском</div></div>
         <div class="toolbar">
-          <div class="field" style="min-width:190px"><label for="kkt-state">Состояние</label><select id="kkt-state"><option value="">Все состояния</option>${stateOptions}</select></div>
           <div class="field" style="min-width:260px"><label for="kkt-search">Поиск</label><input id="kkt-search" type="text" placeholder="Название, РНМ, заводской номер, ФН"></div>
           ${hasRole('admin') ? '<button class="btn" data-action="sync-all">Синхронизировать</button>' : ''}
         </div>
@@ -439,23 +426,20 @@ async function renderKktList() {
       </div>
     </div>`;
   const search = document.getElementById('kkt-search');
-  const stateSelect = document.getElementById('kkt-state');
   const countEl = document.getElementById('kkt-count');
   const applyFilters = () => {
     const q = search.value.trim().toLowerCase();
-    const state = stateSelect.value;
-    const filtered = items.filter((item) => {
-      if (state && String(item.state || '') !== state) return false;
-      if (!q) return true;
-      return [item.name, item.kktRegNumber, item.kktFactoryNumber, item.fnNumber, item.outletName, item.model]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q));
-    });
+    const filtered = !q
+      ? items
+      : items.filter((item) =>
+          [item.name, item.kktRegNumber, item.kktFactoryNumber, item.fnNumber, item.outletName, item.model]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q))
+        );
     document.getElementById('kkt-tbody').innerHTML = renderKktRows(filtered);
-    if (countEl) countEl.textContent = `Показано ${filtered.length} из ${items.length} · данные обновляются из ОФД Такском`;
+    if (countEl) countEl.textContent = `Показано ${filtered.length} из ${items.length} ККТ в статусе working · данные обновляются из ОФД Такском`;
   };
   search.addEventListener('input', applyFilters);
-  stateSelect.addEventListener('change', applyFilters);
   applyFilters();
 }
 
@@ -815,7 +799,7 @@ async function renderReportsPage(query) {
   if (query.get('tab') === 'turnover') return renderTurnoverReportPage(query);
   setHeader('Аналитика', 'Отчёты');
   content.innerHTML = `<div class="loading">Загрузка отчётов…</div>`;
-  const kktList = await loadKktList();
+  const kktList = (await loadKktList()).filter((k) => k.state === 'working');
   const period = defaultPeriod(7);
   const initialKkt = query.get('kkt') || (kktList[0] ? String(kktList[0].id) : '');
   state.report = { kktId: initialKkt, from: period.from, to: period.to, result: null };
@@ -860,7 +844,7 @@ function firstNextMonthValue(month) {
 async function renderTurnoverReportPage(query) {
   setHeader('Аналитика', 'Отчёт по товарообороту');
   content.innerHTML = `<div class="loading">Загрузка…</div>`;
-  const kktList = await loadKktList();
+  const kktList = (await loadKktList()).filter((k) => k.state === 'working');
   const defaultMonth = previousMonthValue();
   const defaultDate = firstNextMonthValue(defaultMonth);
   const initialTemplate = query.get('template') === 'form2' ? 'form2' : 'form1';
