@@ -158,16 +158,24 @@ function itemQuantity(item) {
   return Number.isFinite(quantity) ? quantity : 0;
 }
 
-function fallbackDocRate(row) {
-  if (toInt(row.nds20_kop) || toInt(row.nds20_calc_kop)) return '20';
-  if (toInt(row.nds10_kop) || toInt(row.nds10_calc_kop)) return '10';
-  return 'none';
-}
+const DOC_VAT_FIELDS = [
+  ['22', ['nds22_kop', 'nds22_calc_kop']],
+  ['20', ['nds20_kop', 'nds20_calc_kop']],
+  ['10', ['nds10_kop', 'nds10_calc_kop']],
+  ['7', ['nds7_kop', 'nds7_calc_kop']],
+  ['5', ['nds5_kop', 'nds5_calc_kop']]
+];
 
-function fallbackDocVat(row, rate) {
-  if (rate === '20') return toInt(row.nds20_kop) + toInt(row.nds20_calc_kop);
-  if (rate === '10') return toInt(row.nds10_kop) + toInt(row.nds10_calc_kop);
-  return 0;
+function fallbackDocVatComponents(row) {
+  const components = [];
+  for (const [rate, fields] of DOC_VAT_FIELDS) {
+    const vatKop = fields.reduce((sum, field) => sum + toInt(row[field]), 0);
+    if (vatKop <= 0) continue;
+    const rateNumber = Number(rate);
+    const turnoverKop = Math.round((vatKop * (100 + rateNumber)) / rateNumber);
+    components.push({ rate, vatKop, turnoverKop });
+  }
+  return components;
 }
 
 function deriveKktCategory(row) {
@@ -283,10 +291,28 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
       }
       if (!primaryRate) primaryRate = 'none';
     } else {
-      primaryRate = fallbackDocRate(row);
-      const vatRow = ensureVatRow(primaryRate);
-      vatRow.turnoverKop += sign * docTotal;
-      vatRow.vatKop += sign * fallbackDocVat(row, primaryRate);
+      const components = fallbackDocVatComponents(row);
+      if (!components.length) {
+        primaryRate = 'none';
+        const vatRow = ensureVatRow(primaryRate);
+        vatRow.turnoverKop += sign * docTotal;
+      } else {
+        let allocatedTurnover = 0;
+        let largest = null;
+        for (const component of components) {
+          const vatRow = ensureVatRow(component.rate);
+          vatRow.turnoverKop += sign * component.turnoverKop;
+          vatRow.vatKop += sign * component.vatKop;
+          allocatedTurnover += component.turnoverKop;
+          if (!largest || component.turnoverKop > largest.turnoverKop) largest = component;
+        }
+        const remainder = Math.max(0, docTotal - allocatedTurnover);
+        if (remainder > 0) {
+          const noneRow = ensureVatRow('none');
+          noneRow.turnoverKop += sign * remainder;
+        }
+        primaryRate = remainder > (largest?.turnoverKop || 0) ? 'none' : largest.rate;
+      }
     }
     if (primaryRate) {
       const vatRow = ensureVatRow(primaryRate);
@@ -326,7 +352,17 @@ function buildTurnoverReport({ templateId = 'form1', month, rows = [], presentat
     totalGuestCount += 1;
   }
 
-  const resultVatRows = template.vatRates.map((rate) => ensureVatRow(rate));
+  const orderedRates = [...template.vatRates];
+  for (const extra of ['22', '20', '10', '7', '5']) {
+    if (orderedRates.includes(extra)) continue;
+    const extraRow = vatRows.get(extra);
+    if (extraRow && (extraRow.turnoverKop !== 0 || extraRow.vatKop !== 0)) {
+      const noneIndex = orderedRates.indexOf('none');
+      if (noneIndex >= 0) orderedRates.splice(noneIndex, 0, extra);
+      else orderedRates.push(extra);
+    }
+  }
+  const resultVatRows = orderedRates.map((rate) => ensureVatRow(rate));
   const vatTotals = {
     turnoverKop: resultVatRows.reduce((sum, row) => sum + row.turnoverKop, 0),
     vatKop: resultVatRows.reduce((sum, row) => sum + row.vatKop, 0),

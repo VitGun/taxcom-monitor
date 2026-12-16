@@ -110,4 +110,23 @@ const vat20 = buildTurnoverReport({
 assertEqual(vat20.vatTotals.vatKop, 20000, 'НДС по ставке 20% (код 1)');
 assertEqual(vat20.vatRows.find((row) => row.rate === '20').turnoverKop, 120000, 'оборот 20% (код 1)');
 
+const mixedDoc = buildTurnoverReport({
+  templateId: 'form2',
+  month: '2026-11',
+  rows: [
+    {
+      accounting_type: 'Income',
+      total_kop: 3818400,
+      cash_kop: 0,
+      electronic_kop: 3818400,
+      nds10_kop: 324945,
+      nds5_kop: 11619
+    }
+  ]
+});
+assertEqual(mixedDoc.vatTotals.vatKop, 336564, 'НДС по документу с 10% и 5%');
+assertEqual(mixedDoc.vatRows.find((row) => row.rate === '10').turnoverKop, 3574395, 'оборот 10% по полям документа');
+assertEqual(mixedDoc.vatRows.find((row) => row.rate === '5').turnoverKop, 243999, 'оборот 5% по полям документа');
+assertEqual(mixedDoc.vatRows.find((row) => row.rate === '5').vatKop, 11619, 'НДС 5% по полям документа');
+
 console.log('turnover-report tests passed');

@@ -122,10 +122,11 @@ async function upsertDocument(client, kktId, row) {
       kkt_id, fn_number, shift_number, doc_type, fd_number, number_in_shift, fpd, doc_datetime,
       cashier, taxation_system, accounting_type, total_kop, cash_kop, electronic_kop,
       prepaid_kop, postpaid_kop, counterclaims_kop, nds_free_kop, nds0_kop, nds10_kop,
-      nds20_kop, nds10_calc_kop, nds20_calc_kop, is_receipt, is_correction, is_error,
+      nds20_kop, nds10_calc_kop, nds20_calc_kop, nds5_kop, nds7_kop, nds22_kop,
+      nds5_calc_kop, nds7_calc_kop, nds22_calc_kop, is_receipt, is_correction, is_error,
       error_reason, raw, updated_at
     ) VALUES (
-      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28::jsonb,now()
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34::jsonb,now()
     )
     ON CONFLICT (kkt_id, fn_number, fd_number) DO UPDATE SET
       shift_number = COALESCE(EXCLUDED.shift_number, documents.shift_number),
@@ -148,6 +149,12 @@ async function upsertDocument(client, kktId, row) {
       nds20_kop = EXCLUDED.nds20_kop,
       nds10_calc_kop = EXCLUDED.nds10_calc_kop,
       nds20_calc_kop = EXCLUDED.nds20_calc_kop,
+      nds5_kop = EXCLUDED.nds5_kop,
+      nds7_kop = EXCLUDED.nds7_kop,
+      nds22_kop = EXCLUDED.nds22_kop,
+      nds5_calc_kop = EXCLUDED.nds5_calc_kop,
+      nds7_calc_kop = EXCLUDED.nds7_calc_kop,
+      nds22_calc_kop = EXCLUDED.nds22_calc_kop,
       is_receipt = EXCLUDED.is_receipt,
       is_correction = EXCLUDED.is_correction,
       is_error = EXCLUDED.is_error,
@@ -178,6 +185,12 @@ async function upsertDocument(client, kktId, row) {
       row.nds20Kop || 0,
       row.nds10CalcKop || 0,
       row.nds20CalcKop || 0,
+      row.nds5Kop || 0,
+      row.nds7Kop || 0,
+      row.nds22Kop || 0,
+      row.nds5CalcKop || 0,
+      row.nds7CalcKop || 0,
+      row.nds22CalcKop || 0,
       row.isReceipt,
       row.isCorrection,
       row.isError,

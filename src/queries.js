@@ -694,6 +694,8 @@ async function getTurnoverReport({ template = 'form1', month, kktIds = [], prese
          d.prepaid_kop, d.postpaid_kop, d.counterclaims_kop,
          d.nds_free_kop, d.nds0_kop, d.nds10_kop, d.nds20_kop,
          d.nds10_calc_kop, d.nds20_calc_kop,
+         d.nds5_kop, d.nds7_kop, d.nds22_kop,
+         d.nds5_calc_kop, d.nds7_calc_kop, d.nds22_calc_kop,
          k.name AS kkt_name, k.outlet_name, k.is_mobile AS kkt_is_mobile,
          CASE
            WHEN jsonb_typeof(d.document_info->'document'->'1059') = 'array'
