@@ -14,33 +14,41 @@ assertEqual(mapVatRate('3'), '20', 'ставка 20/120');
 assertEqual(mapVatRate('1'), '20', 'ставка 20');
 assertEqual(mapVatRate('2'), '10', 'ставка 10');
 assertEqual(mapVatRate('7'), '5', 'ставка 5');
+assertEqual(mapVatRate('9'), '5', 'ставка 5 (код 9)');
 assertEqual(mapVatRate('5'), 'none', 'ставка 0%');
 assertEqual(mapVatRate('6'), 'none', 'без НДС');
 
 const rows = [
   {
     accounting_type: 'Income',
-    total_kop: 120000,
-    cash_kop: 120000,
+    total_kop: 105000,
+    cash_kop: 105000,
     electronic_kop: 0,
     kkt_name: 'Основная касса',
-    items: [{ '1030': 'Товар 20', '1043': 120000, '1199': '3', '1200': 20000, '1023': '1' }]
+    items: [{ '1030': 'Товар 5%', '1043': 105000, '1199': '7', '1200': 5000, '1023': '1' }]
   },
   {
     accounting_type: 'Income',
-    total_kop: 50000,
+    total_kop: 210000,
     cash_kop: 0,
-    electronic_kop: 50000,
+    electronic_kop: 210000,
     kkt_name: 'ККТ-2',
     kkt_is_mobile: true,
-    items: [{ '1030': 'Товар 10', '1043': 50000, '1199': '2', '1200': 4545, '1023': '1' }]
+    items: [{ '1030': 'Товар 5%', '1043': 210000, '1199': '9', '1200': 10000, '1023': '1' }]
   },
   {
     accounting_type: 'IncomeReturn',
-    total_kop: 10000,
-    cash_kop: 10000,
+    total_kop: 10500,
+    cash_kop: 10500,
     kkt_name: 'Основная касса',
-    items: [{ '1030': 'Возврат', '1043': 10000, '1199': '3', '1200': 1667, '1023': '1' }]
+    items: [{ '1030': 'Возврат 5%', '1043': 10500, '1199': '7', '1200': 500, '1023': '1' }]
+  },
+  {
+    accounting_type: 'Income',
+    total_kop: 120000,
+    cash_kop: 120000,
+    kkt_name: 'Основная касса',
+    items: [{ '1030': 'Товар 20%', '1043': 120000, '1199': '1', '1200': 20000, '1023': '1' }]
   },
   {
     accounting_type: 'Income',
@@ -48,6 +56,15 @@ const rows = [
     cash_kop: 40000,
     kkt_name: 'Основная касса',
     items: [{ '1030': 'Услуга без НДС', '1043': 40000, '1199': '6', '1200': 0, '1023': '1' }]
+  },
+  {
+    accounting_type: 'Income',
+    total_kop: 3818400,
+    cash_kop: 0,
+    electronic_kop: 3818400,
+    nds10_kop: 324945,
+    nds5_kop: 11619,
+    nds5_calc_kop: 11619
   },
   {
     accounting_type: 'Income',
@@ -61,41 +78,54 @@ const rows = [
 const form1 = buildTurnoverReport({ templateId: 'form1', month: '2026-11', rows });
 assertEqual(form1.period.monthLabel, 'Ноябрь', 'форма 1 месяц');
 assertEqual(form1.presentationDate, '01.12.2026', 'дата предоставления');
-assertEqual(form1.vatTotals.turnoverKop, 250000, 'форма 1 товарооборот');
-assertEqual(form1.vatTotals.vatKop, 22878, 'форма 1 НДС');
-assertEqual(form1.paymentForms.totalKop, 250000, 'форма 1 формы оплаты');
+assertEqual(form1.vatRows.length, 3, 'форма 1 три строки ставок');
+assertEqual(form1.vatRows[0].label, '20%', 'форма 1 строка 20%');
+assertEqual(form1.vatRows[1].label, '10%', 'форма 1 строка 10%');
+assertEqual(form1.vatRows[2].label, '5%', 'форма 1 строка 5%');
+assertEqual(form1.vatRows[0].turnoverKop, 0, 'форма 1 строка 20% пустая');
+assertEqual(form1.vatRows[1].turnoverKop, 0, 'форма 1 строка 10% пустая');
+assertEqual(form1.vatRows[0].vatKop, 0, 'форма 1 НДС 20% пустой');
+assertEqual(form1.vatRows[1].vatKop, 0, 'форма 1 НДС 10% пустой');
+assertEqual(form1.vatRows[2].turnoverKop, 548499, 'форма 1 оборот 5%');
+assertEqual(form1.vatRows[2].vatKop, 26119, 'форма 1 НДС 5%');
+assertEqual(form1.vatRows[2].receiptCount, 4, 'форма 1 чеки 5%');
+assertEqual(form1.vatRows[2].guestCount, 4, 'форма 1 гости 5%');
+assertEqual(form1.vatTotals.turnoverKop, 548499, 'форма 1 итого товарооборот');
+assertEqual(form1.vatTotals.vatKop, 26119, 'форма 1 итого НДС');
+assertEqual(form1.vatTotals.receiptCount, 4, 'форма 1 итого чеки');
+assertEqual(form1.vatTotals.guestCount, 4, 'форма 1 итого гости');
+assertEqual(form1.paymentForms.totalKop, 548499, 'форма 1 формы оплаты');
+assertEqual(form1.paymentForms.cashKop, 94500, 'форма 1 наличные');
+assertEqual(form1.paymentForms.electronicKop, 453999, 'форма 1 безнал');
 assertEqual(form1.categories.length, 2, 'форма 1 категории');
 const mobile = form1.categories.find((row) => row.label === 'Мобильная касса');
 const main = form1.categories.find((row) => row.label === 'Основная касса');
-assertEqual(mobile.turnoverKop, 50000, 'мобильная касса');
-assertEqual(main.turnoverKop, 200000, 'основная касса');
+assertEqual(mobile.turnoverKop, 210000, 'мобильная касса');
+assertEqual(mobile.receiptCount, 1, 'мобильная касса чеки');
+assertEqual(main.turnoverKop, 338499, 'основная касса');
+assertEqual(main.receiptCount, 3, 'основная касса чеки');
+assertEqual(form1.section4, null, 'форма 1 без раздела 4');
 
 const form2 = buildTurnoverReport({ templateId: 'form2', month: '2026-11', rows });
-assertEqual(form2.vatTotals.turnoverKop, 200000, 'форма 2 товарооборот без ВПД');
-assertEqual(form2.paymentForms.totalKop, 200000, 'форма 2 итого оплат');
-assertEqual(form2.paymentForms.cashKop, 150000, 'форма 2 наличные');
-assertEqual(form2.paymentForms.electronicKop, 50000, 'форма 2 безналичные');
+assertEqual(form2.vatRows.length, 3, 'форма 2 три строки ставок');
+assertEqual(form2.vatRows.find((row) => row.rate === '20').turnoverKop, 0, 'форма 2 строка 20% пустая');
+assertEqual(form2.vatRows.find((row) => row.rate === '10').turnoverKop, 0, 'форма 2 строка 10% пустая');
+assertEqual(form2.vatRows.find((row) => row.rate === '5').turnoverKop, 548499, 'форма 2 оборот 5%');
+assertEqual(form2.vatRows.find((row) => row.rate === '5').vatKop, 26119, 'форма 2 НДС 5%');
+assertEqual(form2.vatTotals.turnoverKop, 548499, 'форма 2 товарооборот без ВПД и без чужих ставок');
+assertEqual(form2.vatTotals.vatKop, 26119, 'форма 2 итого НДС');
+assertEqual(form2.paymentForms.totalKop, 548499, 'форма 2 итого оплат');
+assertEqual(form2.paymentForms.cashKop, 94500, 'форма 2 наличные');
+assertEqual(form2.paymentForms.electronicKop, 453999, 'форма 2 безналичные');
 assertEqual(form2.section4.turnoverKop, 50000, 'форма 2 ВПД');
+assertEqual(form2.section4.receiptCount, 1, 'форма 2 чеки ВПД');
 assertEqual(form2.section4.guestCount, 5, 'форма 2 гости ВПД');
-assertEqual(form2.categories.find((row) => row.label === 'Возвраты').turnoverKop, 10000, 'возвраты');
+assertEqual(form2.categories.find((row) => row.label === 'Наличные').turnoverKop, 105000, 'наличные');
+assertEqual(form2.categories.find((row) => row.label === 'Безналичные').turnoverKop, 453999, 'безналичные');
+assertEqual(form2.categories.find((row) => row.label === 'Возвраты').turnoverKop, 10500, 'возвраты');
+assertEqual(form2.categories.find((row) => row.label === 'Возвраты').receiptCount, 1, 'возвраты чеки');
 
-const zeroVat = buildTurnoverReport({
-  templateId: 'form2',
-  month: '2026-11',
-  rows: [
-    {
-      accounting_type: 'Income',
-      total_kop: 100000,
-      cash_kop: 100000,
-      kkt_is_mobile: false,
-      items: [{ '1030': 'Услуга 0%', '1043': 100000, '1199': '5', '1200': 100000, '1023': '1' }]
-    }
-  ]
-});
-assertEqual(zeroVat.vatTotals.turnoverKop, 100000, 'оборот по ставке 0%');
-assertEqual(zeroVat.vatTotals.vatKop, 0, 'НДС по ставке 0% не считается');
-
-const vat20 = buildTurnoverReport({
+const onlyForeign = buildTurnoverReport({
   templateId: 'form2',
   month: '2026-11',
   rows: [
@@ -104,11 +134,20 @@ const vat20 = buildTurnoverReport({
       total_kop: 120000,
       cash_kop: 120000,
       items: [{ '1030': 'Товар 20', '1043': 120000, '1199': '1', '1200': 20000, '1023': '1' }]
+    },
+    {
+      accounting_type: 'Income',
+      total_kop: 100000,
+      cash_kop: 100000,
+      items: [{ '1030': 'Услуга 0%', '1043': 100000, '1199': '5', '1200': 100000, '1023': '1' }]
     }
   ]
 });
-assertEqual(vat20.vatTotals.vatKop, 20000, 'НДС по ставке 20% (код 1)');
-assertEqual(vat20.vatRows.find((row) => row.rate === '20').turnoverKop, 120000, 'оборот 20% (код 1)');
+assertEqual(onlyForeign.vatTotals.turnoverKop, 0, 'чужие ставки не входят в товарооборот');
+assertEqual(onlyForeign.vatTotals.vatKop, 0, 'чужие ставки не входят в НДС');
+assertEqual(onlyForeign.vatTotals.receiptCount, 0, 'чужие ставки не входят в чеки');
+assertEqual(onlyForeign.paymentForms.totalKop, 0, 'чужие ставки не входят в формы оплаты');
+assertEqual(onlyForeign.categories.find((row) => row.label === 'Наличные').turnoverKop, 0, 'чужие ставки не входят в категории');
 
 const mixedDoc = buildTurnoverReport({
   templateId: 'form2',
@@ -120,13 +159,39 @@ const mixedDoc = buildTurnoverReport({
       cash_kop: 0,
       electronic_kop: 3818400,
       nds10_kop: 324945,
-      nds5_kop: 11619
+      nds5_kop: 11619,
+      nds5_calc_kop: 11619
     }
   ]
 });
-assertEqual(mixedDoc.vatTotals.vatKop, 336564, 'НДС по документу с 10% и 5%');
-assertEqual(mixedDoc.vatRows.find((row) => row.rate === '10').turnoverKop, 3574395, 'оборот 10% по полям документа');
+assertEqual(mixedDoc.vatTotals.vatKop, 11619, 'НДС по документу с 10% и 5% — только 5%');
+assertEqual(mixedDoc.vatTotals.turnoverKop, 243999, 'оборот 5% по полям документа');
+assertEqual(mixedDoc.vatRows.find((row) => row.rate === '10').turnoverKop, 0, 'оборот 10% не показывается');
 assertEqual(mixedDoc.vatRows.find((row) => row.rate === '5').turnoverKop, 243999, 'оборот 5% по полям документа');
 assertEqual(mixedDoc.vatRows.find((row) => row.rate === '5').vatKop, 11619, 'НДС 5% по полям документа');
+assertEqual(mixedDoc.paymentForms.electronicKop, 243999, 'безнал 5% по смешанному чеку');
+
+const vpdAndOwn = buildTurnoverReport({
+  templateId: 'form2',
+  month: '2026-11',
+  rows: [
+    {
+      accounting_type: 'Income',
+      total_kop: 155000,
+      cash_kop: 155000,
+      items: [
+        { '1030': 'Продажи по ВПД', '1043': 50000, '1199': '6', '1023': '2' },
+        { '1030': 'Товар 5%', '1043': 105000, '1199': '7', '1200': 5000, '1023': '1' }
+      ]
+    }
+  ]
+});
+assertEqual(vpdAndOwn.section4.turnoverKop, 50000, 'ВПД в разделе 4');
+assertEqual(vpdAndOwn.section4.guestCount, 2, 'гости ВПД');
+assertEqual(vpdAndOwn.vatTotals.turnoverKop, 105000, 'оборот 5% без ВПД');
+assertEqual(vpdAndOwn.vatTotals.vatKop, 5000, 'НДС 5% без ВПД');
+assertEqual(vpdAndOwn.paymentForms.totalKop, 105000, 'оплаты 5% без ВПД');
+assertEqual(vpdAndOwn.paymentForms.cashKop, 105000, 'наличные 5% без ВПД');
+assertEqual(vpdAndOwn.vatRows.find((row) => row.rate === '5').receiptCount, 1, 'чек 5% без ВПД');
 
 console.log('turnover-report tests passed');
