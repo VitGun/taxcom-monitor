@@ -526,10 +526,12 @@ function receiptsQueryFromState() {
 async function renderReceiptsPage(query) {
   setHeader('Документы', 'Чеки');
   content.innerHTML = `<div class="loading">Загрузка чеков…</div>`;
-  const kktList = await loadKktList();
+  const allKkt = await loadKktList();
+  const kktList = allKkt.filter((k) => k.state === 'working');
   const period = defaultPeriod(30);
+  const requestedKktId = query.get('kktId') || '';
   const filters = {
-    kktId: query.get('kktId') || '',
+    kktId: kktList.some((k) => String(k.id) === String(requestedKktId)) ? requestedKktId : '',
     from: period.from,
     to: period.to,
     type: '',
