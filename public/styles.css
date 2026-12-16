@@ -383,7 +383,30 @@ pre.raw-json { background: #0f172a; color: #dbeafe; padding: 12px; border-radius
   .turnover-sheet { max-width: none; width: 190mm; margin: 0; padding: 0; border: 0; box-shadow: none; font-size: 11pt; }
   .turnover-table { font-size: 10pt; }
   .turnover-table th { background: #f1f1f1 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .turnover-manual-input { width: auto; min-width: 0; border: 0; padding: 0; background: transparent; appearance: none; -moz-appearance: textfield; }
-  .turnover-manual-input::-webkit-outer-spin-button, .turnover-manual-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .turnover-sheet input.turnover-manual-input,
+  .turnover-sheet .turnover-manual-input {
+    width: auto !important;
+    min-width: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    color: #111111 !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: textfield !important;
+  }
+  .turnover-sheet input.turnover-manual-input:focus {
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+  .turnover-sheet input.turnover-manual-input::-webkit-outer-spin-button,
+  .turnover-sheet input.turnover-manual-input::-webkit-inner-spin-button {
+    -webkit-appearance: none !important;
+    margin: 0 !important;
+  }
   .turnover-sign { margin-top: 20mm; }
 }
