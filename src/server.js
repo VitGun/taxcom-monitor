@@ -428,6 +428,10 @@ async function handleApi(req, res, url) {
     return res.end(csv);
   }
 
+  if (method === 'GET' && pathname === '/api/receipts/cashiers') {
+    return sendJson(res, 200, { items: await queries.listReceiptCashiers() });
+  }
+
   if (method === 'GET' && pathname === '/api/receipts') {
     const q = url.searchParams;
     const now = new Date();

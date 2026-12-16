@@ -329,6 +329,20 @@ async function listAlerts({ status = 'open', limit = 200 } = {}) {
   return rows.map(mapAlertRow);
 }
 
+async function listReceiptCashiers() {
+  const rows = (
+    await db.query(`
+      SELECT DISTINCT btrim(cashier) AS cashier
+      FROM documents
+      WHERE is_receipt = true
+        AND cashier IS NOT NULL
+        AND btrim(cashier) <> ''
+      ORDER BY cashier
+    `)
+  ).rows;
+  return rows.map((row) => row.cashier);
+}
+
 async function listReceipts(filters = {}) {
   const where = ['d.is_receipt = true'];
   const params = [];
@@ -794,6 +808,7 @@ module.exports = {
   getKkt,
   listAlerts,
   listReceipts,
+  listReceiptCashiers,
   getReceipt,
   loadReceiptInfoIfNeeded,
   retryReceiptInfo,

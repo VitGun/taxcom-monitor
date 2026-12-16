@@ -514,6 +514,7 @@ function receiptsQueryFromState() {
   if (f.from) params.set('from', f.from);
   if (f.to) params.set('to', f.to);
   if (f.type) params.set('type', f.type);
+  if (f.cashier) params.set('cashier', f.cashier);
   if (f.numberInShift) params.set('numberInShift', f.numberInShift);
   if (f.amount) params.set('amount', f.amount);
   if (f.search) params.set('search', f.search);
@@ -528,6 +529,8 @@ async function renderReceiptsPage(query) {
   content.innerHTML = `<div class="loading">Загрузка чеков…</div>`;
   const allKkt = await loadKktList();
   const kktList = allKkt.filter((k) => k.state === 'working');
+  const cashiersData = await api('/api/receipts/cashiers').catch(() => ({ items: [] }));
+  const cashiers = cashiersData.items || [];
   const period = defaultPeriod(30);
   const requestedKktId = query.get('kktId') || '';
   const filters = {
@@ -535,6 +538,7 @@ async function renderReceiptsPage(query) {
     from: period.from,
     to: period.to,
     type: '',
+    cashier: '',
     numberInShift: '',
     amount: '',
     search: '',
@@ -552,6 +556,7 @@ async function renderReceiptsPage(query) {
         <div class="field"><label for="rf-from">С даты</label><input id="rf-from" type="date" value="${filters.from}"></div>
         <div class="field"><label for="rf-to">По дату</label><input id="rf-to" type="date" value="${filters.to}"></div>
         <div class="field"><label for="rf-type">Тип</label><select id="rf-type"><option value="">Все документы-чеки</option><option value="3">Кассовый чек</option><option value="4">БСО</option><option value="31">Чек коррекции</option><option value="41">БСО коррекции</option></select></div>
+        <div class="field"><label for="rf-cashier">Кассир</label><select id="rf-cashier"><option value="">Все кассиры</option>${cashiers.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
         <div class="field"><label for="rf-number">Чек № в смене</label><input id="rf-number" type="text" placeholder="например 1, 3 5"></div>
         <div class="field"><label for="rf-amount">Сумма, ₽</label><input id="rf-amount" type="text" placeholder="например 1234,56"></div>
         <div class="field grow"><label for="rf-search">Поиск по тексту</label><input id="rf-search" type="text" placeholder="Позиция чека, кассир, ФД, ККТ; № чеков через запятую или пробел"></div>
@@ -567,6 +572,7 @@ async function renderReceiptsPage(query) {
       from: document.getElementById('rf-from').value,
       to: document.getElementById('rf-to').value,
       type: document.getElementById('rf-type').value,
+      cashier: document.getElementById('rf-cashier').value,
       numberInShift: document.getElementById('rf-number').value.trim(),
       amount: document.getElementById('rf-amount').value.trim(),
       search: document.getElementById('rf-search').value.trim(),
