@@ -55,14 +55,22 @@ function applyRoleUi() {
 
 const STATE_LABELS = {
   Active: 'Подключена',
+  working: 'Подключена (working)',
   Expires: 'Заканчивается оплата',
+  hasError: 'Заканчивается оплата',
   Expired: 'Не оплачена',
+  blocked: 'Не оплачена',
   Inactive: 'Отключена',
+  deleted: 'Отключена',
   Activation: 'Подключение',
+  adding: 'Подключение',
   Deactivation: 'Отключение',
+  deleting: 'Отключение',
   FNChange: 'Замена ФН',
+  changeFn: 'Замена ФН',
   FNSRegistration: 'Регистрация в ФНС',
-  FNSRegistrationError: 'Ошибка регистрации в ФНС'
+  FNSRegistrationError: 'Ошибка регистрации в ФНС',
+  rejected: 'Отклонена'
 };
 const SHIFT_LABELS = { Open: 'Открыта', Close: 'Закрыта', NoData: 'Нет данных' };
 const FN_STATE_LABELS = { Active: 'Активен', Expires: 'Истекает', Expired: 'Истёк', NotActive: 'Отключён' };
@@ -146,9 +154,9 @@ function alertTypeLabel(type) {
 }
 
 function kktStateBadge(kkt) {
-  const cls = ['Active'].includes(kkt.state)
+  const cls = ['Active', 'working'].includes(kkt.state)
     ? 'good'
-    : ['Expires', 'Activation', 'FNChange', 'FNSRegistration'].includes(kkt.state)
+    : ['Expires', 'hasError', 'Activation', 'adding', 'FNChange', 'changeFn', 'FNSRegistration'].includes(kkt.state)
       ? 'warn'
       : 'neutral';
   return `<span class="badge ${cls}">${esc(STATE_LABELS[kkt.state] || kkt.state || 'Нет данных')}</span>`;
@@ -369,32 +377,55 @@ async function renderKktList() {
   setHeader('Реестр', 'ККТ');
   content.innerHTML = `<div class="loading">Загрузка списка ККТ…</div>`;
   const items = await loadKktList();
+  const states = [...new Set(items.map((item) => String(item.state || '')).filter(Boolean))];
+  if (!states.includes('working')) states.push('working');
+  states.sort((a, b) => {
+    if (a === 'working') return -1;
+    if (b === 'working') return 1;
+    return a.localeCompare(b);
+  });
+  const stateOptions = states
+    .map(
+      (state) =>
+        `<option value="${esc(state)}" ${state === 'working' ? 'selected' : ''}>${esc(STATE_LABELS[state] || state)}</option>`
+    )
+    .join('');
   content.innerHTML = `
     <div class="card">
       <div class="card-head">
-        <div><h2 class="card-title">ККТ в мониторинге</h2><div class="card-sub">Всего ${items.length} · данные обновляются из ОФД Такском</div></div>
+        <div><h2 class="card-title">ККТ в мониторинге</h2><div class="card-sub" id="kkt-count">Всего ${items.length} · данные обновляются из ОФД Такском</div></div>
         <div class="toolbar">
-          <div class="field" style="min-width:260px"><label for="kkt-search">Поиск</label>          <input id="kkt-search" type="text" placeholder="Название, РНМ, заводской номер, ФН"></div>
+          <div class="field" style="min-width:190px"><label for="kkt-state">Состояние</label><select id="kkt-state"><option value="">Все состояния</option>${stateOptions}</select></div>
+          <div class="field" style="min-width:260px"><label for="kkt-search">Поиск</label><input id="kkt-search" type="text" placeholder="Название, РНМ, заводской номер, ФН"></div>
           ${hasRole('admin') ? '<button class="btn" data-action="sync-all">Синхронизировать</button>' : ''}
         </div>
       </div>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>ККТ</th><th>Состояние</th><th>Смена</th><th>Последний выход в сеть</th><th>Последний чек</th><th class="num">Чеков 30 дн.</th><th>Тревоги</th><th></th></tr></thead>
-          <tbody id="kkt-tbody">${renderKktRows(items)}</tbody>
+          <tbody id="kkt-tbody"></tbody>
         </table>
       </div>
     </div>`;
   const search = document.getElementById('kkt-search');
-  search.addEventListener('input', () => {
+  const stateSelect = document.getElementById('kkt-state');
+  const countEl = document.getElementById('kkt-count');
+  const applyFilters = () => {
     const q = search.value.trim().toLowerCase();
-    const filtered = items.filter((item) =>
-      [item.name, item.kktRegNumber, item.kktFactoryNumber, item.fnNumber, item.outletName, item.model]
+    const state = stateSelect.value;
+    const filtered = items.filter((item) => {
+      if (state && String(item.state || '') !== state) return false;
+      if (!q) return true;
+      return [item.name, item.kktRegNumber, item.kktFactoryNumber, item.fnNumber, item.outletName, item.model]
         .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q))
-    );
+        .some((v) => String(v).toLowerCase().includes(q));
+    });
     document.getElementById('kkt-tbody').innerHTML = renderKktRows(filtered);
-  });
+    if (countEl) countEl.textContent = `Показано ${filtered.length} из ${items.length} · данные обновляются из ОФД Такском`;
+  };
+  search.addEventListener('input', applyFilters);
+  stateSelect.addEventListener('change', applyFilters);
+  applyFilters();
 }
 
 function renderKktRows(items) {
