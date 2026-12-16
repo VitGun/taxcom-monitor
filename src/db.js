@@ -97,11 +97,13 @@ async function getSmtpSettings() {
   const port = Number(pick('port', base.port)) || 587;
   const secureRaw = pick('secure', base.secure);
   const requireTlsRaw = pick('requireTls', base.requireTls ?? false);
+  const authMethodRaw = String(pick('authMethod', base.authMethod) || 'CRAM-MD5').trim().toUpperCase();
   return {
     host: String(pick('host', base.host) || '').trim(),
     port: Math.min(65535, Math.max(1, port)),
     secure: secureRaw === true || secureRaw === 'true',
     requireTls: requireTlsRaw === true || requireTlsRaw === 'true' || requireTlsRaw === '1',
+    authMethod: authMethodRaw === 'PLAIN' ? 'PLAIN' : 'CRAM-MD5',
     user: String(pick('user', base.user) || '').trim(),
     pass: String(pick('pass', base.pass) || ''),
     from: String(pick('from', base.from) || '').trim(),

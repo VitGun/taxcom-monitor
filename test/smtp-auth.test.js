@@ -96,6 +96,7 @@ async function runCramScenario() {
     port: mock.port,
     secure: false,
     requireTls: false,
+    authMethod: 'CRAM-MD5',
     user,
     pass,
     from: 'test@localhost'
@@ -114,7 +115,7 @@ async function runCramScenario() {
   if (!mock.getAuthResult()) throw new Error('Неверный ответ CRAM-MD5');
 }
 
-async function runPlainFallbackScenario() {
+async function runNoPlainScenario() {
   const user = 'mailer@example.ru';
   const pass = 's3cret-pass';
   const mock = await startSmtpAuthMock({
@@ -133,23 +134,64 @@ async function runPlainFallbackScenario() {
     pass,
     from: 'test@localhost'
   });
+  let failed = false;
+  try {
+    await transport.sendMail({
+      from: 'test@localhost',
+      to: 'recipient@example.ru',
+      subject: 'no PLAIN test',
+      text: 'hello'
+    });
+  } catch {
+    failed = true;
+  }
+  transport.close();
+  mock.server.close();
+  if (!failed) throw new Error('Отправка должна завершаться ошибкой без CRAM-MD5');
+  if (!mock.log.includes('AUTH CRAM-MD5')) throw new Error('Должна быть попытка CRAM-MD5');
+  if (mock.log.some((line) => line.startsWith('AUTH PLAIN'))) {
+    throw new Error('PLAIN не должен использоваться даже при отсутствии CRAM-MD5');
+  }
+}
+
+async function runPlainScenario() {
+  const user = 'mailer@example.ru';
+  const pass = 's3cret-pass';
+  const mock = await startSmtpAuthMock({
+    authMechanisms: ['PLAIN', 'LOGIN', 'CRAM-MD5'],
+    challenge: '<unused@example.ru>',
+    user,
+    pass
+  });
+  const { getTransporter } = require('../src/mailer');
+  const transport = getTransporter({
+    host: '127.0.0.1',
+    port: mock.port,
+    secure: false,
+    requireTls: false,
+    authMethod: 'PLAIN',
+    user,
+    pass,
+    from: 'test@localhost'
+  });
   const info = await transport.sendMail({
     from: 'test@localhost',
     to: 'recipient@example.ru',
-    subject: 'PLAIN fallback test',
+    subject: 'PLAIN test',
     text: 'hello'
   });
   transport.close();
   mock.server.close();
   if (!info.accepted || !info.accepted.length) throw new Error('Письмо не принято');
-  if (!mock.log.includes('AUTH CRAM-MD5')) throw new Error('Сначала должна быть попытка CRAM-MD5');
-  if (!mock.log.some((line) => line.startsWith('AUTH PLAIN'))) throw new Error('Ожидался откат на PLAIN');
+  if (!mock.log.some((line) => line.startsWith('AUTH PLAIN'))) throw new Error('Ожидался AUTH PLAIN');
+  if (mock.log.includes('AUTH CRAM-MD5')) throw new Error('CRAM-MD5 не должен использоваться при выборе PLAIN');
 }
 
 (async () => {
   await runCramScenario();
-  await runPlainFallbackScenario();
-  console.log('smtp-auth: CRAM-MD5 выбран, PLAIN использован только как откат');
+  await runPlainScenario();
+  await runNoPlainScenario();
+  console.log('smtp-auth: выбор CRAM-MD5/PLAIN работает, без CRAM-MD5 откат на PLAIN отключён');
 })().catch((error) => {
   console.error(error.stack || error.message);
   process.exitCode = 1;

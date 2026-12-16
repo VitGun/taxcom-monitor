@@ -80,6 +80,7 @@ const config = {
     port: integer('SMTP_PORT', 587),
     secure: bool('SMTP_SECURE', false),
     requireTls: bool('SMTP_REQUIRE_TLS', false),
+    authMethod: text('SMTP_AUTH_METHOD', 'CRAM-MD5'),
     user: text('SMTP_USER'),
     pass: text('SMTP_PASS'),
     from: text('MAIL_FROM', 'Такском-Мониторинг <noreply@localhost>'),

@@ -845,6 +845,7 @@ async function renderSettingsPage() {
                 <div class="field"><label for="set-smtp-user">Логин SMTP</label><input id="set-smtp-user" type="text" value="${esc(s.user || '')}" autocomplete="off"></div>
                 <div class="field"><label for="set-smtp-pass">Пароль SMTP</label><input id="set-smtp-pass" type="password" value="" placeholder="${s.passConfigured ? '•••••••• — оставьте пустым, чтобы не менять' : 'не задан'}" autocomplete="new-password"></div>
                 <div class="field"><label for="set-smtp-from">Отправитель (MAIL_FROM)</label><input id="set-smtp-from" type="text" value="${esc(s.from || '')}" placeholder="Такском-Мониторинг &lt;noreply@example.ru&gt;"></div>
+                <div class="field"><label for="set-smtp-auth-method">Авторизация SMTP</label><select id="set-smtp-auth-method"><option value="CRAM-MD5" ${s.authMethod === 'PLAIN' ? '' : 'selected'}>CRAM-MD5</option><option value="PLAIN" ${s.authMethod === 'PLAIN' ? 'selected' : ''}>PLAIN</option></select></div>
                 <label class="check" style="padding-top:20px"><input id="set-smtp-secure" type="checkbox" ${s.secure ? 'checked' : ''}> SSL/TLS (secure, обычно порт 465)</label>
                 <label class="check" style="padding-top:20px"><input id="set-smtp-require-tls" type="checkbox" ${s.requireTls ? 'checked' : ''}> Требовать STARTTLS (requireTLS, если SSL/TLS выключен)</label>
               </div>
@@ -910,6 +911,7 @@ async function renderSettingsPage() {
             port: Number(document.getElementById('set-smtp-port').value || 587),
             secure: document.getElementById('set-smtp-secure').checked,
             requireTls: document.getElementById('set-smtp-require-tls').checked,
+            authMethod: document.getElementById('set-smtp-auth-method').value,
             user: document.getElementById('set-smtp-user').value.trim(),
             pass: document.getElementById('set-smtp-pass').value,
             from: document.getElementById('set-smtp-from').value.trim()

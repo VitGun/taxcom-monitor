@@ -6,16 +6,6 @@ const db = require('./db');
 
 let transporter = null;
 let transporterKey = '';
-let plainTransporter = null;
-let plainTransporterKey = '';
-
-function isCramUnsupportedError(error) {
-  const response = String(error?.response || '');
-  return (
-    error?.responseCode === 504 ||
-    /unrecognized authentication|unsupported auth|authentication type.*not (supported|recognized)/i.test(response)
-  );
-}
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -37,60 +27,29 @@ function getTransporter(smtp = config.smtp) {
   if (!smtp.host) return null;
   const secure = Boolean(smtp.secure);
   const requireTls = Boolean(smtp.requireTls) && !secure;
+  const authMethod = String(smtp.authMethod || 'CRAM-MD5').trim().toUpperCase() === 'PLAIN' ? 'PLAIN' : 'CRAM-MD5';
   const key = JSON.stringify([
     smtp.host,
     Number(smtp.port),
     secure,
     requireTls,
+    authMethod,
     smtp.user || '',
     smtp.pass || '',
     smtp.from || ''
   ]);
   if (transporter && key === transporterKey) return transporter;
   transporterKey = key;
-  plainTransporter = null;
-  plainTransporterKey = key;
-  const baseOptions = {
+  transporter = nodemailer.createTransport({
     host: smtp.host,
     port: Number(smtp.port) || 587,
     secure,
     requireTLS: requireTls,
+    auth: smtp.user ? { user: smtp.user, pass: smtp.pass, method: authMethod } : undefined,
     connectionTimeout: 15000,
     greetingTimeout: 15000,
     socketTimeout: 30000
-  };
-  const cramTransport = nodemailer.createTransport({
-    ...baseOptions,
-    auth: smtp.user ? { user: smtp.user, pass: smtp.pass, method: 'CRAM-MD5' } : undefined
   });
-  if (!smtp.user) {
-    transporter = cramTransport;
-    return transporter;
-  }
-  const getPlainTransport = () => {
-    if (!plainTransporter || plainTransporterKey !== key) {
-      plainTransporterKey = key;
-      plainTransporter = nodemailer.createTransport({
-        ...baseOptions,
-        auth: { user: smtp.user, pass: smtp.pass, method: 'PLAIN' }
-      });
-    }
-    return plainTransporter;
-  };
-  transporter = {
-    sendMail: async (message) => {
-      try {
-        return await cramTransport.sendMail(message);
-      } catch (error) {
-        if (!isCramUnsupportedError(error)) throw error;
-        return getPlainTransport().sendMail(message);
-      }
-    },
-    close: () => {
-      cramTransport.close();
-      if (plainTransporter) plainTransporter.close();
-    }
-  };
   return transporter;
 }
 

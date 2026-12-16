@@ -639,6 +639,7 @@ async function getSettingsView() {
       port: smtp.port,
       secure: smtp.secure,
       requireTls: smtp.requireTls,
+      authMethod: smtp.authMethod,
       user: smtp.user || null,
       passConfigured: Boolean(smtp.pass),
       from: smtp.from,
@@ -703,6 +704,12 @@ async function updateSettings(payload) {
       secure: s.secure !== undefined ? Boolean(s.secure) : currentSmtp.secure,
       requireTls:
         s.requireTls !== undefined ? Boolean(s.requireTls) : currentSmtp.requireTls,
+      authMethod:
+        s.authMethod !== undefined
+          ? String(s.authMethod).trim().toUpperCase() === 'PLAIN'
+            ? 'PLAIN'
+            : 'CRAM-MD5'
+          : currentSmtp.authMethod,
       user: s.user !== undefined ? String(s.user).trim() : currentSmtp.user,
       pass: s.pass !== undefined && String(s.pass) !== '' ? String(s.pass) : currentSmtp.pass,
       from: s.from !== undefined ? String(s.from).trim() : currentSmtp.from
