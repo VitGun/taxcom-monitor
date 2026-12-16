@@ -29,14 +29,14 @@
         </span>
       </a>
       <nav class="nav" aria-label="Разделы">
-        <a href="#/" data-route="dashboard"><span class="nav-ico">◫</span>Обзор</a>
-        <a href="#/kkt" data-route="kkt"><span class="nav-ico">▣</span>ККТ</a>
+        <a href="#/" data-route="dashboard" data-roles="admin" hidden><span class="nav-ico">◫</span>Обзор</a>
+        <a href="#/kkt" data-route="kkt" data-roles="admin" hidden><span class="nav-ico">▣</span>ККТ</a>
         <a href="#/receipts" data-route="receipts"><span class="nav-ico">≡</span>Чеки</a>
-        <a href="#/reports" data-route="reports" data-roles="admin,accountant"><span class="nav-ico">▥</span>Отчёты</a>
-        <a href="#/alerts" data-route="alerts"><span class="nav-ico">!</span>Предупреждения <span id="nav-alert-count" class="nav-badge" hidden></span></a>
+        <a href="#/reports" data-route="reports" data-roles="admin,accountant" hidden><span class="nav-ico">▥</span>Отчёты</a>
+        <a href="#/alerts" data-route="alerts" data-roles="admin" hidden><span class="nav-ico">!</span>Предупреждения <span id="nav-alert-count" class="nav-badge" hidden></span></a>
         <a href="#/users" data-route="users" data-roles="admin" hidden><span class="nav-ico">◉</span>Пользователи</a>
         <a href="#/logs" data-route="logs" data-roles="admin" hidden><span class="nav-ico">▤</span>Логи</a>
-        <a href="#/settings" data-route="settings" data-roles="admin"><span class="nav-ico">⚙</span>Настройки</a>
+        <a href="#/settings" data-route="settings" data-roles="admin" hidden><span class="nav-ico">⚙</span>Настройки</a>
       </nav>
       <div class="sidebar-foot">
         <div class="env-chip"><span class="dot"></span>Только локальная сеть</div>

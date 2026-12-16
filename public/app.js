@@ -252,36 +252,67 @@ async function refreshChrome() {
 async function renderRoute() {
   const { parts, query } = parseRoute();
   const route = parts[0] || 'dashboard';
+  const redirectHome = () => {
+    if (location.hash !== '#/receipts') location.hash = '#/receipts';
+  };
   try {
     if (route === 'dashboard' || route === '') {
+      if (!hasRole('admin')) {
+        redirectHome();
+        return;
+      }
       setActiveNav('dashboard');
       await renderDashboard();
     } else if (route === 'kkt' && parts[1]) {
+      if (!hasRole('admin')) {
+        redirectHome();
+        return;
+      }
       setActiveNav('kkt');
       await renderKktDetail(Number(parts[1]));
     } else if (route === 'kkt') {
+      if (!hasRole('admin')) {
+        redirectHome();
+        return;
+      }
       setActiveNav('kkt');
       await renderKktList();
     } else if (route === 'receipts') {
       setActiveNav('receipts');
       await renderReceiptsPage(query);
     } else if (route === 'reports') {
-      if (!hasRole('admin', 'accountant')) throw new Error('Недостаточно прав для раздела «Отчёты»');
+      if (!hasRole('admin', 'accountant')) {
+        redirectHome();
+        return;
+      }
       setActiveNav('reports');
       await renderReportsPage(query);
     } else if (route === 'alerts') {
+      if (!hasRole('admin')) {
+        redirectHome();
+        return;
+      }
       setActiveNav('alerts');
       await renderAlertsPage();
     } else if (route === 'settings') {
-      if (!hasRole('admin')) throw new Error('Недостаточно прав для раздела «Настройки»');
+      if (!hasRole('admin')) {
+        redirectHome();
+        return;
+      }
       setActiveNav('settings');
       await renderSettingsPage();
     } else if (route === 'users') {
-      if (!hasRole('admin')) throw new Error('Недостаточно прав для раздела «Пользователи»');
+      if (!hasRole('admin')) {
+        redirectHome();
+        return;
+      }
       setActiveNav('users');
       await renderUsersPage();
     } else if (route === 'logs') {
-      if (!hasRole('admin')) throw new Error('Недостаточно прав для раздела «Логи»');
+      if (!hasRole('admin')) {
+        redirectHome();
+        return;
+      }
       setActiveNav('logs');
       await renderLogsPage();
     } else {
@@ -1594,8 +1625,8 @@ async function initApp() {
       state.user = res.user;
       state.roleLabel = res.roleLabel || '';
       document.getElementById('login-pass').value = '';
-      showApp();
       applyRoleUi();
+      showApp();
       await refreshChrome();
       await renderRoute();
     } catch (error) {
@@ -1612,8 +1643,8 @@ async function initApp() {
     showLogin();
     return;
   }
-  showApp();
   applyRoleUi();
+  showApp();
   await refreshChrome();
   await renderRoute();
 }
