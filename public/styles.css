@@ -327,6 +327,19 @@ pre.raw-json { background: #0f172a; color: #dbeafe; padding: 12px; border-radius
 .selection-bar .toolbar { gap: 7px; }
 .selection-bar input { width: 230px; }
 .receipt-check, #receipts-check-all { width: 15px; height: 15px; accent-color: var(--blue); cursor: pointer; }
+.turnover-month-field { min-width: 210px; }
+.turnover-month-row { display: grid; grid-template-columns: minmax(125px, 1fr) 82px; gap: 6px; align-items: center; }
+.turnover-month-row select, .turnover-month-row input { width: 100%; min-width: 0; }
+.turnover-kkt-field { min-width: 280px; position: relative; }
+.multi-select { position: relative; }
+.multi-select-toggle { width: 100%; justify-content: space-between; font-weight: 500; white-space: nowrap; }
+.multi-select-menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; min-width: 280px; max-height: 280px; overflow: auto; background: #ffffff; border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow); padding: 8px; display: grid; gap: 2px; }
+.multi-select-menu[hidden] { display: none !important; }
+.multi-select-actions { display: flex; gap: 6px; padding: 2px 2px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.multi-select-option { display: flex; align-items: center; gap: 8px; padding: 6px 7px; border-radius: 7px; cursor: pointer; font-size: 13px; }
+.multi-select-option:hover { background: #f1f5f9; }
+.multi-select-option input { width: 15px; height: 15px; flex: 0 0 auto; accent-color: var(--blue); cursor: pointer; }
+
 .turnover-sheet {
   background: #ffffff;
   color: #111111;

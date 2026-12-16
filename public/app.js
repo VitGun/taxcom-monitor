@@ -864,21 +864,94 @@ async function renderTurnoverReportPage(query) {
   const defaultMonth = previousMonthValue();
   const defaultDate = firstNextMonthValue(defaultMonth);
   const initialTemplate = query.get('template') === 'form2' ? 'form2' : 'form1';
+  const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  const [defaultYear, defaultMonthNumber] = defaultMonth.split('-');
+  const monthOptions = monthNames
+    .map((label, index) => {
+      const value = String(index + 1).padStart(2, '0');
+      return `<option value="${value}" ${value === defaultMonthNumber ? 'selected' : ''}>${label}</option>`;
+    })
+    .join('');
+  const kktOptions = kktList.length
+    ? kktList
+        .map(
+          (k) =>
+            `<label class="multi-select-option"><input type="checkbox" class="turn-kkt-checkbox" value="${k.id}"><span>${esc(k.name || k.kktRegNumber)} · ${esc(k.kktRegNumber)}</span></label>`
+        )
+        .join('')
+    : `<div class="small muted">Нет доступных ККТ</div>`;
   content.innerHTML = `
     ${reportsNav('turnover')}
     <div class="card no-print">
       <div class="card-head"><div><h2 class="card-title">Отчёт по товарообороту (Форма)</h2><div class="card-sub">Ежемесячный статистический отчёт для арендодателя по данным чеков из БД</div></div></div>
       <form id="turnover-form" class="toolbar">
         <div class="field" style="min-width:260px"><label for="turn-template">Форма отчёта</label><select id="turn-template"><option value="form1" ${initialTemplate === 'form1' ? 'selected' : ''}>Форма 1 — договор МАО-412-25-Д20</option><option value="form2" ${initialTemplate === 'form2' ? 'selected' : ''}>Форма 2 — договор АБСБ-99-26-Д22</option></select></div>
-        <div class="field"><label for="turn-month">Месяц</label><input id="turn-month" type="month" value="${defaultMonth}"></div>
+        <div class="field turnover-month-field">
+          <label for="turn-month-select">Месяц</label>
+          <div class="turnover-month-row">
+            <select id="turn-month-select" aria-label="Месяц">${monthOptions}</select>
+            <input id="turn-year" type="number" min="2000" max="2100" step="1" value="${defaultYear}" aria-label="Год">
+          </div>
+        </div>
         <div class="field"><label for="turn-date">Дата предоставления</label><input id="turn-date" type="date" value="${defaultDate}"></div>
-        <div class="field" style="min-width:260px"><label for="turn-kkt">ККТ (можно несколько; пусто — все)</label><select id="turn-kkt" multiple size="3" title="Удерживайте Ctrl для выбора нескольких ККТ">${kktList.map((k) => `<option value="${k.id}">${esc(k.name || k.kktRegNumber)} · ${esc(k.kktRegNumber)}</option>`).join('')}</select></div>
+        <div class="field turnover-kkt-field">
+          <label>ККТ (можно несколько; пусто — все)</label>
+          <div class="multi-select" id="turn-kkt-dropdown">
+            <button type="button" class="btn multi-select-toggle" id="turn-kkt-toggle" aria-expanded="false">Все ККТ <span aria-hidden="true">▾</span></button>
+            <div class="multi-select-menu" id="turn-kkt-menu" hidden>
+              <div class="multi-select-actions">
+                <button type="button" class="btn small" id="turn-kkt-select-all">Выбрать все</button>
+                <button type="button" class="btn small" id="turn-kkt-clear">Снять выбор</button>
+              </div>
+              ${kktOptions}
+            </div>
+          </div>
+        </div>
         <button class="btn primary" type="submit" style="align-self:flex-end">Сформировать</button>
         <button class="btn" type="button" data-action="print-turnover" style="align-self:flex-end">Печать</button>
       </form>
       <div class="small muted" style="margin-top:8px">Расчёт по кассовым чекам за месяц в часовом поясе Asia/Yekaterinburg. НДС по ставкам считается по загруженным позициям чека (тег 1059); если позиции не загружены — по полям НДС документа. В форме 2 продажи с наименованием «ВПД» исключаются из товарооборота и попадают в раздел 4.</div>
     </div>
     <div id="turnover-result" class="section-gap"></div>`;
+  const kktMenu = document.getElementById('turn-kkt-menu');
+  const kktToggle = document.getElementById('turn-kkt-toggle');
+  const kktDropdown = document.getElementById('turn-kkt-dropdown');
+  const kktCheckboxes = () => Array.from(document.querySelectorAll('.turn-kkt-checkbox'));
+  const updateKktToggle = () => {
+    const selectedCount = kktCheckboxes().filter((box) => box.checked).length;
+    kktToggle.innerHTML = `${selectedCount ? `Выбрано ККТ: ${selectedCount}` : 'Все ККТ'} <span aria-hidden="true">▾</span>`;
+    kktToggle.setAttribute('aria-expanded', String(!kktMenu.hidden));
+  };
+  kktToggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    kktMenu.hidden = !kktMenu.hidden;
+    updateKktToggle();
+  });
+  kktMenu.addEventListener('click', (event) => event.stopPropagation());
+  kktMenu.addEventListener('change', updateKktToggle);
+  document.getElementById('turn-kkt-select-all')?.addEventListener('click', () => {
+    kktCheckboxes().forEach((box) => {
+      box.checked = true;
+    });
+    updateKktToggle();
+  });
+  document.getElementById('turn-kkt-clear')?.addEventListener('click', () => {
+    kktCheckboxes().forEach((box) => {
+      box.checked = false;
+    });
+    updateKktToggle();
+  });
+  const closeKktOutside = (event) => {
+    if (!document.body.contains(kktDropdown)) {
+      document.removeEventListener('click', closeKktOutside);
+      return;
+    }
+    if (!kktDropdown.contains(event.target)) {
+      kktMenu.hidden = true;
+      updateKktToggle();
+    }
+  };
+  document.addEventListener('click', closeKktOutside);
   document.getElementById('turnover-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     await generateTurnoverReport();
@@ -888,15 +961,19 @@ async function renderTurnoverReportPage(query) {
 
 async function generateTurnoverReport() {
   const template = document.getElementById('turn-template')?.value || 'form1';
-  const month = document.getElementById('turn-month')?.value;
+  const monthSelect = document.getElementById('turn-month-select');
+  const yearInput = document.getElementById('turn-year');
+  const monthNumber = String(monthSelect?.value || '').padStart(2, '0');
+  const year = Number(yearInput?.value);
   const presentationDate = document.getElementById('turn-date')?.value;
-  const kktIds = Array.from(document.getElementById('turn-kkt')?.selectedOptions || []).map((option) => option.value);
+  const kktIds = Array.from(document.querySelectorAll('.turn-kkt-checkbox:checked')).map((box) => box.value);
   const box = document.getElementById('turnover-result');
   if (!box) return;
-  if (!month) {
-    box.innerHTML = `<div class="notice bad">Укажите месяц отчёта.</div>`;
+  if (!/^\d{4}$/.test(String(yearInput?.value || '').trim()) || !Number.isInteger(year) || year < 2000 || year > 2100 || !/^(0[1-9]|1[0-2])$/.test(monthNumber)) {
+    box.innerHTML = `<div class="notice bad">Укажите корректные месяц и год отчёта.</div>`;
     return;
   }
+  const month = `${year}-${monthNumber}`;
   box.innerHTML = `<div class="card loading">Формируем отчёт…</div>`;
   try {
     const params = new URLSearchParams({ template, month });
