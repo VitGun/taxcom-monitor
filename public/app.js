@@ -1005,7 +1005,7 @@ function renderTurnoverResult(report) {
       <span class="small muted" style="margin-right:auto">Сформировано: ${fmtDate(report.generatedAt)}</span>
       <button class="btn small primary" data-action="print-turnover">Печать</button>
     </div>
-    <div class="turnover-sheet">
+    <div class="turnover-sheet turnover-sheet-${esc(report.template.id)}">
       <div class="turnover-topline">${esc(report.template.attachment)}</div>
       <div class="turnover-title">ОТЧЕТ ПО ТОВАРООБОРОТУ (Форма)</div>
       <div class="turnover-period">Ежемесячный статистический отчет за <span>${esc(report.period.monthLabel)}</span> месяц <span>${report.period.year}</span> год</div>

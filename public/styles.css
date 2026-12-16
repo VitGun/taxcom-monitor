@@ -376,13 +376,43 @@ pre.raw-json { background: #0f172a; color: #dbeafe; padding: 12px; border-radius
 .turnover-date-line { text-align: center; padding-bottom: 2px; }
 .turnover-footnote { margin-top: 22px; font-style: italic; font-size: 11px; line-height: 1.35; }
 
+@page {
+  size: A4 portrait;
+  margin: 9mm 10mm;
+}
+
 @media print {
   .receipt-tape-wrap { background: #ffffff; padding: 0; border: 0; }
   .receipt-tape { width: 80mm; box-shadow: none; border: 0; padding: 0; }
   .modal-card { width: auto; box-shadow: none; }
-  .turnover-sheet { max-width: none; width: 190mm; margin: 0; padding: 0; border: 0; box-shadow: none; font-size: 11pt; }
-  .turnover-table { font-size: 10pt; }
-  .turnover-table th { background: #f1f1f1 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .turnover-sheet {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    font-size: 9.5pt;
+    line-height: 1.22;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .turnover-topline { font-size: 9pt; line-height: 1.2; margin-bottom: 4px; }
+  .turnover-title { font-size: 11pt; margin: 5px 0 8px; }
+  .turnover-period { margin: 4px 0 7px; }
+  .turnover-meta { grid-template-columns: 185px 1fr; row-gap: 4px; margin: 6px 0 8px; }
+  .turnover-section { margin: 8px 0 3px; }
+  .turnover-table { font-size: 8.5pt; line-height: 1.18; margin: 3px 0 5px; }
+  .turnover-table th, .turnover-table td { padding: 2px 4px; }
+  .turnover-table th { background: #f1f1f1 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; line-height: 1.15; }
+  .turnover-note { margin: 2px 0 5px; }
+  .turnover-sign { margin-top: 10mm; gap: 10px; max-width: 560px; }
+  .turnover-sign-row { grid-template-columns: 125px 180px 1fr; gap: 8px; }
+  .turnover-footnote { margin-top: 8px; font-size: 8pt; line-height: 1.2; }
+  .turnover-sheet-form2 { font-size: 9pt; line-height: 1.2; }
+  .turnover-sheet-form2 .turnover-table { font-size: 8pt; }
+  .turnover-sheet-form2 .turnover-section { margin: 6px 0 2px; }
+  .turnover-sheet-form2 .turnover-sign { margin-top: 8mm; gap: 8px; }
   .turnover-sheet input.turnover-manual-input,
   .turnover-sheet .turnover-manual-input {
     width: auto !important;
@@ -408,5 +438,4 @@ pre.raw-json { background: #0f172a; color: #dbeafe; padding: 12px; border-radius
     -webkit-appearance: none !important;
     margin: 0 !important;
   }
-  .turnover-sign { margin-top: 20mm; }
 }
