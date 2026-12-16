@@ -3,6 +3,7 @@
 const { config } = require('./config');
 const db = require('./db');
 const { TaxcomClient } = require('./taxcom');
+const { logEvent } = require('./logs');
 const {
   normalizeMonitorKkt,
   normalizeKktInfo,
@@ -255,7 +256,7 @@ async function runSync(options = {}) {
     );
     runId = run.rows[0].id;
 
-    const api = new TaxcomClient();
+    const api = new TaxcomClient({ actor: `sync:${trigger}` });
     if (!api.isConfigured) {
       throw new Error('Интеграция с Такском не настроена: укажите ключ или логин/пароль в .env');
     }
@@ -322,6 +323,16 @@ async function runSync(options = {}) {
       [runId, status, JSON.stringify(stats), stats.errors.length ? stats.errors.join('; ') : null]
     );
 
+    logEvent({
+      level: status === 'success' ? 'info' : 'warn',
+      source: 'sync',
+      message: `Sync ${status}`,
+      durationMs: Date.now() - startedAt,
+      error: stats.errors.length ? stats.errors.join('; ') : null,
+      details: stats,
+      actor: trigger
+    });
+
     return {
       skipped: false,
       runId,
@@ -336,6 +347,15 @@ async function runSync(options = {}) {
         [runId, JSON.stringify(stats), error.message || String(error)]
       );
     }
+    logEvent({
+      level: 'error',
+      source: 'sync',
+      message: 'Sync failed',
+      durationMs: Date.now() - startedAt,
+      error: error.message || String(error),
+      details: stats,
+      actor: trigger
+    });
     throw error;
   } finally {
     if (locked) {
@@ -355,7 +375,7 @@ async function syncOneKkt(kktId, { from, to }) {
 
     const row = (await db.query('SELECT * FROM kkt WHERE id = $1', [kktId])).rows[0];
     if (!row) throw new Error('ККТ не найдена');
-    const api = new TaxcomClient();
+    const api = new TaxcomClient({ actor: `sync:kkt:${kktId}` });
     if (!api.isConfigured) throw new Error('Интеграция с Такском не настроена');
 
     const fromDate = from
@@ -364,8 +384,27 @@ async function syncOneKkt(kktId, { from, to }) {
         ? new Date(new Date(row.last_sync_at).getTime() - 2 * 24 * 60 * 60 * 1000)
         : new Date(Date.now() - config.sync.initialLookbackDays * 24 * 60 * 60 * 1000);
     const toDate = to ? new Date(to) : new Date();
+    const startedAt = Date.now();
     const stats = await syncKktDocuments(api, row, { from: fromDate, to: toDate });
+    logEvent({
+      level: 'info',
+      source: 'sync',
+      message: 'KKT sync completed',
+      durationMs: Date.now() - startedAt,
+      details: { kktId: Number(kktId), kktName: row.name || row.kkt_reg_number, from: fromDate.toISOString(), to: toDate.toISOString(), stats },
+      actor: 'manual'
+    });
     return { skipped: false, stats, from: fromDate.toISOString(), to: toDate.toISOString() };
+  } catch (error) {
+    logEvent({
+      level: 'error',
+      source: 'sync',
+      message: 'KKT sync failed',
+      error: error.message || String(error),
+      details: { kktId: Number(kktId) },
+      actor: 'manual'
+    });
+    throw error;
   } finally {
     if (locked) {
       await lockClient.query('SELECT pg_advisory_unlock($1)', [SYNC_LOCK_KEY]).catch(() => {});

@@ -14,6 +14,7 @@ const { TaxcomClient, TaxcomError } = require('./taxcom');
 const queries = require('./queries');
 const auth = require('./auth');
 const users = require('./users');
+const { logEvent, listLogs, clearLogs, pruneLogs } = require('./logs');
 
 const publicDir = path.join(config.rootDir, 'public');
 const mimeTypes = {
@@ -292,6 +293,28 @@ async function handleApi(req, res, url) {
       roleLabel: auth.ROLE_LABELS[req.user.role] || req.user.role,
       roles: auth.ROLE_LABELS
     });
+  }
+
+  if (pathname === '/api/logs') {
+    if (!requireRole(req, res, ['admin'])) return;
+    if (method === 'GET') {
+      const q = url.searchParams;
+      const result = await listLogs({
+        limit: q.get('limit') || 100,
+        offset: q.get('offset') || 0,
+        level: q.get('level') || undefined,
+        source: q.get('source') || undefined,
+        search: q.get('search') || undefined,
+        from: q.get('from') || undefined,
+        to: q.get('to') || undefined
+      });
+      return sendJson(res, 200, result);
+    }
+    if (method === 'DELETE') {
+      const deleted = await clearLogs();
+      return sendJson(res, 200, { ok: true, deleted });
+    }
+    return sendJson(res, 405, { error: 'Метод API не найден' });
   }
 
   if (pathname === '/api/users' || pathname.startsWith('/api/users/')) {
@@ -640,6 +663,16 @@ async function requestHandler(req, res) {
     } else {
       res.end();
     }
+    logEvent({
+      level: 'error',
+      source: 'server',
+      message: `${req.method} ${url.pathname} failed`,
+      method: req.method,
+      path: url.pathname,
+      status,
+      error: error.message || String(error),
+      actor: req.user?.login
+    });
     if (config.env.NODE_ENV !== 'test') {
       console.error(`ERROR ${req.method} ${url.pathname}:`, error.message || error);
     }
@@ -658,6 +691,11 @@ async function start() {
     db.query('DELETE FROM sessions WHERE expires_at < now()').catch(() => {});
   }, 60 * 60 * 1000);
   cleanupTimer.unref();
+  const logsCleanupTimer = setInterval(() => {
+    pruneLogs(30).catch(() => {});
+  }, 24 * 60 * 60 * 1000);
+  logsCleanupTimer.unref();
+  pruneLogs(30).catch(() => {});
   const server = http.createServer((req, res) => {
     requestHandler(req, res).catch((error) => {
       console.error('Unhandled request error:', error);

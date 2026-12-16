@@ -1,6 +1,7 @@
 'use strict';
 
 const { config } = require('./config');
+const { logEvent } = require('./logs');
 
 class TaxcomError extends Error {
   constructor(message, options = {}) {
@@ -64,6 +65,7 @@ class TaxcomClient {
     this.sessionToken = null;
     this.sessionExpiresAt = 0;
     this.lastAuthError = null;
+    this.actor = options.actor || 'taxcom';
   }
 
   get authMode() {
@@ -106,13 +108,59 @@ class TaxcomClient {
     if (this.integratorId) headers['Integrator-ID'] = this.integratorId;
     const body = { login: this.login, password: this.password };
     if (this.agreementNumber) body.agreementNumber = this.agreementNumber;
-    const response = await fetch(`${this.baseUrl}/API/v2/Login`, {
+    const startedAt = Date.now();
+    let response;
+    try {
+      response = await fetch(`${this.baseUrl}/API/v2/Login`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(this.timeoutMs)
+      });
+    } catch (error) {
+      logEvent({
+        level: 'error',
+        source: 'taxcom',
+        message: 'API Login failed',
+        method: 'POST',
+        path: '/API/v2/Login',
+        durationMs: Date.now() - startedAt,
+        requestBody: body,
+        error: error.message || String(error),
+        actor: this.actor
+      });
+      throw error;
+    }
+    let payload;
+    try {
+      payload = await this.readPayload(response);
+    } catch (error) {
+      logEvent({
+        level: 'error',
+        source: 'taxcom',
+        message: 'API Login response read failed',
+        method: 'POST',
+        path: '/API/v2/Login',
+        status: response.status,
+        durationMs: Date.now() - startedAt,
+        requestBody: body,
+        error: error.message || String(error),
+        actor: this.actor
+      });
+      throw error;
+    }
+    logEvent({
+      level: response.ok && !payload?.apiErrorCode ? 'info' : 'warn',
+      source: 'taxcom',
+      message: 'API response',
       method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(this.timeoutMs)
+      path: '/API/v2/Login',
+      status: response.status,
+      durationMs: Date.now() - startedAt,
+      requestBody: body,
+      responseBody: payload,
+      actor: this.actor
     });
-    const payload = await this.readPayload(response);
     if (!response.ok || payload?.apiErrorCode) {
       this.lastAuthError = payload?.commonDescription || `HTTP ${response.status}`;
       throw new TaxcomError(`Не удалось авторизоваться в Такском: ${this.lastAuthError}`, {
@@ -163,16 +211,65 @@ class TaxcomClient {
     if (this.authMode === 'login' && !this.sessionToken) {
       await this.getSessionToken();
     }
-    const url = `${this.baseUrl}${path}${buildQuery(options.query)}`;
+    const method = options.method || 'GET';
+    const query = buildQuery(options.query);
+    const logPath = `${path}${query}`;
+    const url = `${this.baseUrl}${logPath}`;
     const headers = { ...this.buildHeaders(), ...(options.headers || {}) };
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch(url, {
-      method: options.method || 'GET',
-      headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: AbortSignal.timeout(this.timeoutMs)
+    const startedAt = Date.now();
+    let response;
+    try {
+      response = await fetch(url, {
+        method,
+        headers,
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        signal: AbortSignal.timeout(this.timeoutMs)
+      });
+    } catch (error) {
+      logEvent({
+        level: 'error',
+        source: 'taxcom',
+        message: 'API request failed',
+        method,
+        path: logPath,
+        durationMs: Date.now() - startedAt,
+        requestBody: options.body,
+        error: error.message || String(error),
+        actor: this.actor
+      });
+      throw error;
+    }
+    let payload;
+    try {
+      payload = await this.readPayload(response);
+    } catch (error) {
+      logEvent({
+        level: 'error',
+        source: 'taxcom',
+        message: 'API response read failed',
+        method,
+        path: logPath,
+        status: response.status,
+        durationMs: Date.now() - startedAt,
+        requestBody: options.body,
+        error: error.message || String(error),
+        actor: this.actor
+      });
+      throw error;
+    }
+    logEvent({
+      level: response.ok && !payload?.apiErrorCode ? 'info' : 'warn',
+      source: 'taxcom',
+      message: 'API response',
+      method,
+      path: logPath,
+      status: response.status,
+      durationMs: Date.now() - startedAt,
+      requestBody: options.body,
+      responseBody: payload,
+      actor: this.actor
     });
-    const payload = await this.readPayload(response);
     if (
       response.status === 401 &&
       this.authMode === 'login' &&
@@ -280,17 +377,47 @@ class TaxcomClient {
   }
 
   async printDocumentHtml(kktFactoryNumber, fpd) {
-    const url = `${this.baseUrl}/API/v2/PrintDocument/html${buildQuery({
+    const query = buildQuery({
       kktId: kktFactoryNumber,
       fp: fpd
-    })}`;
+    });
+    const logPath = `/API/v2/PrintDocument/html${query}`;
+    const url = `${this.baseUrl}${logPath}`;
     if (this.authMode === 'login' && !this.sessionToken) await this.getSessionToken();
-    const response = await fetch(url, {
-      headers: this.buildHeaders(),
-      signal: AbortSignal.timeout(this.timeoutMs)
+    const startedAt = Date.now();
+    let response;
+    try {
+      response = await fetch(url, {
+        headers: this.buildHeaders(),
+        signal: AbortSignal.timeout(this.timeoutMs)
+      });
+    } catch (error) {
+      logEvent({
+        level: 'error',
+        source: 'taxcom',
+        message: 'API request failed',
+        method: 'GET',
+        path: logPath,
+        durationMs: Date.now() - startedAt,
+        error: error.message || String(error),
+        actor: this.actor
+      });
+      throw error;
+    }
+    const text = await response.text();
+    logEvent({
+      level: response.ok ? 'info' : 'warn',
+      source: 'taxcom',
+      message: 'API response',
+      method: 'GET',
+      path: logPath,
+      status: response.status,
+      durationMs: Date.now() - startedAt,
+      responseBody: text,
+      actor: this.actor
     });
     if (!response.ok) throw new TaxcomError(`Печатная форма недоступна: HTTP ${response.status}`);
-    return response.text();
+    return text;
   }
 
   async discoverKkt() {

@@ -272,6 +272,10 @@ async function renderRoute() {
       if (!hasRole('admin')) throw new Error('Недостаточно прав для раздела «Пользователи»');
       setActiveNav('users');
       await renderUsersPage();
+    } else if (route === 'logs') {
+      if (!hasRole('admin')) throw new Error('Недостаточно прав для раздела «Логи»');
+      setActiveNav('logs');
+      await renderLogsPage();
     } else {
       setActiveNav('');
       setHeader('Страница', 'Не найдено');
@@ -983,6 +987,111 @@ async function renderSettingsPage() {
   });
 }
 
+const LOG_LEVEL_LABELS = { debug: 'Отладка', info: 'Инфо', warn: 'Предупреждение', error: 'Ошибка' };
+const LOG_SOURCE_LABELS = { taxcom: 'Такском API', sync: 'Синхронизация', server: 'Сервер' };
+
+async function renderLogsPage() {
+  setHeader('Диагностика', 'Логи');
+  content.innerHTML = `<div class="loading">Загрузка логов…</div>`;
+  state.logs = { items: [], total: 0, offset: 0, limit: 100, filters: { source: '', level: '', search: '' } };
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><h2 class="card-title">Журнал сервера и ответов API</h2><div class="card-sub">Логи хранятся до 30 дней; тела запросов и ответов обрезаются до 8000 символов</div></div>
+        <div class="toolbar">
+          <button class="btn small" data-action="logs-refresh">Обновить</button>
+          <button class="btn small danger" data-action="logs-clear">Очистить логи</button>
+        </div>
+      </div>
+      <form id="logs-filter" class="toolbar">
+        <div class="field"><label for="lf-source">Источник</label><select id="lf-source"><option value="">Все источники</option>${Object.entries(LOG_SOURCE_LABELS).map(([value, label]) => `<option value="${value}">${esc(label)}</option>`).join('')}</select></div>
+        <div class="field"><label for="lf-level">Уровень</label><select id="lf-level"><option value="">Все уровни</option>${Object.entries(LOG_LEVEL_LABELS).map(([value, label]) => `<option value="${value}">${esc(label)}</option>`).join('')}</select></div>
+        <div class="field grow"><label for="lf-search">Поиск</label><input id="lf-search" type="text" placeholder="Путь, сообщение, ошибка, текст ответа"></div>
+        <button class="btn primary" type="submit" style="align-self:end">Показать</button>
+      </form>
+    </div>
+    <div id="logs-result" class="card flush section-gap"><div class="loading">Загрузка…</div></div>`;
+  document.getElementById('logs-filter').addEventListener('submit', (event) => {
+    event.preventDefault();
+    state.logs.filters = {
+      source: document.getElementById('lf-source').value,
+      level: document.getElementById('lf-level').value,
+      search: document.getElementById('lf-search').value.trim()
+    };
+    state.logs.offset = 0;
+    loadLogsPage();
+  });
+  await loadLogsPage();
+}
+
+async function loadLogsPage() {
+  const box = document.getElementById('logs-result');
+  if (!box) return;
+  box.innerHTML = `<div class="loading">Загрузка логов…</div>`;
+  try {
+    const f = state.logs.filters;
+    const params = new URLSearchParams();
+    if (f.source) params.set('source', f.source);
+    if (f.level) params.set('level', f.level);
+    if (f.search) params.set('search', f.search);
+    params.set('limit', String(state.logs.limit));
+    params.set('offset', String(state.logs.offset));
+    const data = await api(`/api/logs?${params.toString()}`);
+    state.logs.items = data.items;
+    state.logs.total = data.total;
+    if (!data.items.length) {
+      box.innerHTML = `<div class="empty"><strong>Логи не найдены</strong><span>Измените фильтры или выполните синхронизацию.</span></div>`;
+      return;
+    }
+    const from = state.logs.offset + 1;
+    const to = Math.min(state.logs.offset + data.items.length, data.total);
+    box.innerHTML = `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Время</th><th>Уровень</th><th>Источник</th><th>Метод и путь</th><th class="num">Статус</th><th class="num">Длительность</th><th>Сообщение</th></tr></thead>
+      <tbody>${data.items.map((log) => `<tr class="row-link" data-action="open-log" data-id="${log.id}">
+        <td class="small">${fmtDate(log.createdAt)}</td>
+        <td><span class="badge ${log.level === 'error' ? 'bad' : log.level === 'warn' ? 'warn' : 'info'}">${esc(LOG_LEVEL_LABELS[log.level] || log.level)}</span></td>
+        <td class="small">${esc(LOG_SOURCE_LABELS[log.source] || log.source)}</td>
+        <td class="small mono">${esc([log.method, log.path].filter(Boolean).join(' ') || '—')}</td>
+        <td class="num">${log.status ?? '—'}</td>
+        <td class="num small">${log.durationMs !== null && log.durationMs !== undefined ? `${log.durationMs} мс` : '—'}</td>
+        <td class="small">${esc(log.message || '')}${log.error ? `<div class="cell-sub" style="color:#b91c1c">${esc(log.error)}</div>` : ''}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-top:1px solid #e2e8f0">
+      <span class="small muted">Показано ${from}–${to} из ${data.total}</span>
+      <span class="toolbar"><button class="btn small" data-action="logs-page" data-dir="-1" ${state.logs.offset <= 0 ? 'disabled' : ''}>← Назад</button><button class="btn small" data-action="logs-page" data-dir="1" ${to >= data.total ? 'disabled' : ''}>Вперёд →</button></span>
+    </div>`;
+  } catch (error) {
+    box.innerHTML = `<div class="notice bad" style="margin:14px"><strong>Не удалось загрузить логи.</strong> ${esc(error.message)}</div>`;
+  }
+}
+
+function openLog(id) {
+  const log = state.logs?.items?.find((item) => Number(item.id) === Number(id));
+  if (!log) return;
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  const pretty = (text) => {
+    if (!text) return '';
+    try {
+      return JSON.stringify(JSON.parse(text), null, 2);
+    } catch {
+      return text;
+    }
+  };
+  modalBody.innerHTML = `
+    <button class="modal-close" data-action="close-receipt" aria-label="Закрыть">×</button>
+    <div class="eyebrow">Лог #${esc(log.id)} · ${esc(LOG_SOURCE_LABELS[log.source] || log.source)}</div>
+    <div class="small muted" style="margin:4px 0 14px 0">${fmtDate(log.createdAt)} · ${esc(LOG_LEVEL_LABELS[log.level] || log.level)}${log.actor ? ` · ${esc(log.actor)}` : ''}${log.status !== null && log.status !== undefined ? ` · HTTP ${log.status}` : ''}${log.durationMs !== null && log.durationMs !== undefined ? ` · ${log.durationMs} мс` : ''}</div>
+    ${log.message ? `<div class="strong" style="margin-bottom:10px">${esc(log.message)}</div>` : ''}
+    ${log.method || log.path ? `<div class="mono small" style="margin-bottom:10px">${esc([log.method, log.path].filter(Boolean).join(' '))}</div>` : ''}
+    ${log.error ? `<div class="notice bad" style="margin-bottom:10px"><strong>Ошибка:</strong> ${esc(log.error)}</div>` : ''}
+    ${log.requestBody ? `<details open class="raw"><summary>Тело запроса</summary><pre class="raw-json">${esc(pretty(log.requestBody))}</pre></details>` : ''}
+    ${log.responseBody ? `<details open class="raw section-gap"><summary>Ответ API</summary><pre class="raw-json">${esc(pretty(log.responseBody))}</pre></details>` : ''}
+    ${log.details ? `<details class="raw section-gap"><summary>Дополнительные данные</summary><pre class="raw-json">${esc(JSON.stringify(log.details, null, 2))}</pre></details>` : ''}`;
+  modal.querySelector('.modal-card').scrollTop = 0;
+}
+
 async function renderUsersPage() {
   setHeader('Администрирование', 'Пользователи');
   content.innerHTML = `<div class="loading">Загрузка пользователей…</div>`;
@@ -1170,6 +1279,29 @@ document.addEventListener('click', async (event) => {
     closeReceipt();
     location.hash = '#/';
     showLogin();
+  } else if (action === 'open-log') {
+    if (event.target.closest('input, button, a, select, textarea, label')) return;
+    const row = target.closest('[data-id]');
+    if (row) openLog(Number(row.dataset.id));
+  } else if (action === 'logs-refresh') {
+    event.preventDefault();
+    await loadLogsPage();
+  } else if (action === 'logs-page') {
+    event.preventDefault();
+    const dir = Number(target.dataset.dir);
+    state.logs.offset = Math.max(0, state.logs.offset + dir * state.logs.limit);
+    await loadLogsPage();
+  } else if (action === 'logs-clear') {
+    event.preventDefault();
+    if (!window.confirm('Удалить все логи?')) return;
+    try {
+      const res = await api('/api/logs', { method: 'DELETE' });
+      toast(`Удалено записей: ${res.deleted}`);
+      state.logs.offset = 0;
+      await loadLogsPage();
+    } catch (error) {
+      toast(error.message, true);
+    }
   } else if (action === 'save-user') {
     event.preventDefault();
     const row = target.closest('[data-user-row]');
